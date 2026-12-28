@@ -54,6 +54,12 @@ node scripts/generate-simulasi.js          # buat/segarkan simulasi 2018-2025
 node scripts/generate-simulasi.js --hapus  # hapus data simulasi
 ```
 
+## Catatan Metodologi
+
+- **Holt's** memodelkan level dan tren bulanan saja (tanpa komponen musiman). MAPE utama dihitung dari data yang dipakai (in-sample); aplikasi juga menampilkan **validasi hold-out** (model dilatih tanpa tahun terakhir lalu diuji pada tahun aktual itu).
+- **Fuzzy Mamdani** adalah sistem aturan (implikasi min, agregasi max, defuzzifikasi centroid), bukan model statistik. Nilai batas bisa diisi manual (pakar) atau diambil lewat tombol **Isi saran**.
+- **Integrasi Holt's → Fuzzy**: tombol saran mengisi `X` dari rata-rata ramalan permintaan bulanan tahun berikutnya, `C1–C3` dari rentang ramalan, `A1–A3` dan `B1–B3` dari persentil 10/50/90 data bulanan, serta `Y` dari persediaan bulan Desember terakhir.
+
 ## Struktur Project
 
 - `server.js`: entry point Express, sesi, login, dan routing halaman
