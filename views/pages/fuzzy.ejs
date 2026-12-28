@@ -94,6 +94,22 @@
       </ul>
       <p>Kekuatan aturan memakai nilai minimum, gabungannya memakai maksimum, dan hasil akhirnya centroid.</p>
     </details>
+    <form method="post" action="?halaman=fuzzy&aksi=simpan" class="simpan-fuzzy">
+      <% ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'X', 'Y'].forEach(function (k) { %>
+      <input type="hidden" name="<%= k %>" value="<%= isian[k] %>">
+      <% }); %>
+      <div class="baris">
+        <div>
+          <label for="simpan_kabupaten">Simpan hasil untuk kabupaten</label>
+          <select name="kabupaten" id="simpan_kabupaten">
+            <% kab.forEach(function (k) { %>
+            <option value="<%= k.kabupaten %>" <%= saranKabupaten === k.kabupaten ? 'selected' : '' %>><%= k.kabupaten %></option>
+            <% }); %>
+          </select>
+        </div>
+        <button type="submit" class="tombol utama">Simpan hasil</button>
+      </div>
+    </form>
     <% } %>
   </section>
 </div>

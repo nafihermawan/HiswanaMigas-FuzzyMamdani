@@ -18,7 +18,7 @@ if (tahunDipilih && !tahun.includes(tahunDipilih)) tahun.push(tahunDipilih);
     <label for="<%= awalan %>input_tahun">Tahun</label>
     <select name="<%= namaTahun %>" id="<%= awalan %>input_tahun">
       <% tahun.forEach(function (t) { %>
-      <option value="<%= t %>" <%= t === tahunDipilih ? 'selected' : '' %>><%= t %></option>
+      <option value="<%= t %>" <%= t === tahunDipilih ? 'selected' : '' %>><%= t %><%= isSimulasi(t) ? ' (simulasi)' : '' %></option>
       <% }); %>
     </select>
   </div>

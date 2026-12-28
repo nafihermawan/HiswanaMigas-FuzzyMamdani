@@ -413,3 +413,8 @@ form.aksi::before, form.aksi::after { content: none; }
 }
 
 .catatan { margin-top: 16px; color: var(--teks-2); font-size: 13px; }
+.lencana { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--ungu-muda); color: var(--ungu); font-size: 11px; font-weight: 500; vertical-align: middle; }
+.simpan-fuzzy { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--garis); }
+.simpan-fuzzy .baris { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.simpan-fuzzy .baris > div { min-width: 200px; }
+.cari-kriteria { display: flex; align-items: center; gap: 8px; margin: 0; }

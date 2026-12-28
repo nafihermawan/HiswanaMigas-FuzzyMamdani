@@ -39,6 +39,12 @@
         <summary>Lihat angka dalam tabel</summary>
         <div class="geser"><table id="tren-tabel"></table></div>
       </details>
+      <%
+        const tahunSimulasi = tren.years.filter(function (y) { return isSimulasi(y); });
+      %>
+      <% if (tahunSimulasi.length) { %>
+      <p class="catatan" style="padding: 0 24px 16px;">Data tahun <%= tahunSimulasi.join(', ') %> adalah simulasi.</p>
+      <% } %>
       <script type="application/json" id="tren-data"><%- JSON.stringify(tren).replace(/</g, '\\u003c') %></script>
       <% } else { %>
       <p class="kosong">Belum ada data permintaan. <a href="?halaman=pasokan&aksi=tambah">Input data permintaan</a></p>
@@ -67,7 +73,7 @@
             <% latest.forEach(function (d) { %>
             <tr>
               <td><%= d.kabupaten %></td>
-              <td><%= d.tahun %></td>
+              <td><%= d.tahun %><% if (isSimulasi(d.tahunakhir)) { %> <span class="lencana">simulasi</span><% } %></td>
               <td class="angka"><%= d.alpha %></td>
               <td class="angka"><%= d.gamma %></td>
               <td class="angka"><%= Math.ceil(Number(d.mape)) %>%</td>

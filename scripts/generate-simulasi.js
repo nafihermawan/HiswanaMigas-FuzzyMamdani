@@ -1,7 +1,6 @@
 const db = require('../lib/db');
-
-const START_YEAR = 2018;
-const END_YEAR = 2025;
+const { SIMULASI_AWAL: START_YEAR, SIMULASI_AKHIR: END_YEAR } = require('../lib/helpers');
+// rentang tahun simulasi dibagi bersama lib/helpers
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
 const SEASON = [0.98, 0.93, 1.00, 0.98, 1.04, 1.06, 1.02, 1.03, 1.00, 0.99, 1.02, 1.08];

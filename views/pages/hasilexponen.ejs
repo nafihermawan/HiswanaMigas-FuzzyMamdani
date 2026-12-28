@@ -22,6 +22,9 @@ const dasar = (d) => (d.tahunawal === d.tahunakhir ? d.tahunawal : d.tahunawal +
 <%- include('../partials/hapus', { notif, row: data, nama: data ? 'peramalan ' + data.kabupaten + ' tahun ' + data.tahun + ' (alpha ' + String(data.alpha).replace('.', ',') + ', gamma ' + String(data.gamma).replace('.', ',') + ')' : '', kembali: '?halaman=hasilexponen' }) %>
 <% } else { %>
 <%- include('../partials/notif', { notif }) %>
+<% if (all.some(function (d) { return isSimulasi(d.tahunawal) || isSimulasi(d.tahunakhir); })) { %>
+<p class="catatan">Hasil dengan data dasar bertanda <span class="lencana">simulasi</span> memakai data buatan untuk tahun 2018–2025.</p>
+<% } %>
 <section class="kotak">
   <table class="hasil ringkasan" id="tabel">
     <thead>
@@ -42,7 +45,7 @@ const dasar = (d) => (d.tahunawal === d.tahunakhir ? d.tahunawal : d.tahunawal +
       <tr data-rincian="rincian-<%= d.id_exponensial %>">
         <td><button type="button" class="buka" aria-expanded="false" title="Lihat rincian per bulan"><i class="fa fa-angle-right" aria-hidden="true"></i><%= d.kabupaten %></button></td>
         <td><%= d.tahun %></td>
-        <td class="layar-lebar"><%= dasar(d) %></td>
+        <td class="layar-lebar"><%= dasar(d) %><% if (isSimulasi(d.tahunawal) || isSimulasi(d.tahunakhir)) { %> <span class="lencana">simulasi</span><% } %></td>
         <td class="angka layar-lebar"><%= String(d.alpha).replace('.', ',') %></td>
         <td class="angka layar-lebar"><%= String(d.gamma).replace('.', ',') %></td>
         <td class="angka" data-order="<%= d.mape %>"><%= numberFormat(d.mape, 2) %>%</td>

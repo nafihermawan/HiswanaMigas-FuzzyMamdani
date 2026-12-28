@@ -46,6 +46,9 @@ const saringan = [
   ['Tahun', 1, [...new Set(all.map((d) => String(d.tahun)))].sort().reverse()],
 ];
 %>
+<% if (all.some(function (d) { return isSimulasi(d.tahun); })) { %>
+<p class="catatan">Tahun bertanda <span class="lencana">simulasi</span> adalah data buatan, bukan data riil.</p>
+<% } %>
 <section class="kotak">
   <div class="saring" id="saring" data-halaman="<%= halaman %>" hidden>
     <% saringan.forEach(function (f) { const id = 'saring-' + f[1]; %>
@@ -76,7 +79,7 @@ const saringan = [
       <% all.forEach(function (d) { %>
       <tr>
         <td><%= d.nama_kab %></td>
-        <td><%= d.tahun %></td>
+        <td><%= d.tahun %><% if (isSimulasi(d.tahun)) { %> <span class="lencana">simulasi</span><% } %></td>
         <% bulan.forEach(function (m) { %>
         <td class="angka" data-order="<%= d[m[1]] %>"><%= numberFormat(d[m[1]]) %></td>
         <% }); %>

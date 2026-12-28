@@ -1,0 +1,66 @@
+<%
+const data = locals.row;
+const tulis = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 });
+%>
+<header class="judul">
+  <h1><%= mode === 'hapus' ? 'Hapus Hasil Fuzzy' : 'Hasil Fuzzy Mamdani' %></h1>
+  <div class="aksi">
+    <% if (mode === 'hapus') { %>
+    <a href="?halaman=hasilfuzzy" class="tombol">Kembali ke tabel data</a>
+    <% } else { %>
+    <a href="?halaman=perhitungan&tab=fuzzy" class="tombol utama">Hitung Fuzzy Mamdani</a>
+    <% } %>
+  </div>
+</header>
+
+<% if (mode === 'hapus') { %>
+<%- include('../partials/hapus', { notif, row: data, nama: data ? 'hasil Fuzzy ' + data.kabupaten + ' (pasokan ' + numberFormat(Math.ceil(data.z)) + ')' : '', kembali: '?halaman=hasilfuzzy' }) %>
+<% } else { %>
+<%- include('../partials/notif', { notif }) %>
+<% if (!all.length) { %>
+<p class="kosong">Belum ada hasil Fuzzy tersimpan. <a href="?halaman=perhitungan&tab=fuzzy">Hitung Fuzzy Mamdani</a></p>
+<% } else { %>
+<section class="kotak">
+  <div class="geser">
+    <table class="hasil lebar" id="tabel">
+      <thead>
+        <tr>
+          <th scope="col">Kabupaten</th>
+          <th scope="col">Waktu</th>
+          <th scope="col">Permintaan (A1–A3)</th>
+          <th scope="col">Persediaan (B1–B3)</th>
+          <th scope="col">Pasokan (C1–C3)</th>
+          <th scope="col" class="angka">X</th>
+          <th scope="col" class="angka">Y</th>
+          <th scope="col" class="angka">Hasil</th>
+          <th scope="col">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% all.forEach(function (d) { %>
+        <tr>
+          <td><%= d.kabupaten %></td>
+          <td><%= d.waktu %></td>
+          <td><%= tulis(d.A1) %> / <%= tulis(d.A2) %> / <%= tulis(d.A3) %></td>
+          <td><%= tulis(d.B1) %> / <%= tulis(d.B2) %> / <%= tulis(d.B3) %></td>
+          <td><%= tulis(d.C1) %> / <%= tulis(d.C2) %> / <%= tulis(d.C3) %></td>
+          <td class="angka"><%= tulis(d.X) %></td>
+          <td class="angka"><%= tulis(d.Y) %></td>
+          <td class="angka"><%= numberFormat(Math.ceil(d.z)) %></td>
+          <td>
+            <%- include('../partials/menu-aksi', {
+              id: d.id_fuzzy,
+              nama: d.kabupaten + ' ' + d.waktu,
+              aksi: [
+                { label: 'Hapus', href: '?halaman=hasilfuzzy&aksi=hapus&id=' + d.id_fuzzy, merah: true },
+              ],
+            }) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+<% } %>

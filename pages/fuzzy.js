@@ -110,10 +110,39 @@ function isianKosong() {
   return Object.fromEntries(KOLOM.map((k) => [k, '']));
 }
 
+function simpanHasilFuzzy(req, res, b) {
+  const balik = (type, message) => {
+    req.session.flash = { type, message };
+    return res.redirect('/?halaman=fuzzy');
+  };
+  const kabupaten = String(b.kabupaten ?? '').trim();
+  if (!kabupaten) return balik('danger', 'Gagal menyimpan: kabupaten wajib dipilih.');
+  const adaKab = db.prepare('SELECT 1 AS ok FROM kab WHERE kabupaten = ?').get(kabupaten);
+  if (!adaKab) return balik('danger', 'Gagal menyimpan: kabupaten tidak ditemukan.');
+  const isianSimpan = Object.fromEntries(KOLOM.map((k) => [k, String(b[k] ?? '').trim()]));
+  const v = Object.fromEntries(KOLOM.map((k) => [k, isianSimpan[k] === '' ? NaN : bacaAngka(isianSimpan[k])]));
+  const galat = periksa(isianSimpan, v);
+  if (galat) return balik('danger', 'Gagal menyimpan: ' + galat.pesan);
+  const hasil = hitungFuzzy(v);
+  if (hasil.z === null || Number.isNaN(hasil.z)) {
+    return balik('danger', 'Gagal menyimpan: hasil tidak bisa dihitung.');
+  }
+  const kolom = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'X', 'Y'];
+  const nilai = kolom.map((k) => v[k]);
+  db.prepare(['INSERT INTO hasil_fuzzy (kabupaten,', kolom.join(', '), ', z)', 'VALUES (?,', kolom.map(() => '?').join(', '), ', ?)'].join(' '))
+    .run(kabupaten, ...nilai, hasil.z);
+  req.session.flash = { type: 'success', message: 'Hasil Fuzzy berhasil disimpan' };
+  return res.redirect('/?halaman=hasilfuzzy');
+}
+
 module.exports = function fuzzy(req, res, render) {
   const aksi = getAksi(req);
   const b = req.body || {};
   const kab = db.prepare('SELECT kabupaten FROM kab ORDER BY id_kabupaten').all();
+
+  if (aksi === 'simpan' && req.method === 'POST') {
+    return simpanHasilFuzzy(req, res, b);
+  }
 
   if (aksi === 'saran' && req.method === 'POST') {
     const kabupaten = String(b.saran_kabupaten ?? '').trim();

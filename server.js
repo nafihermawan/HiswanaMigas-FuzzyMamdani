@@ -33,6 +33,7 @@ const pages = {
   exponen: require('./pages/exponen'),
   fuzzy: require('./pages/fuzzy'),
   hasilexponen: require('./pages/hasilexponen'),
+  hasilfuzzy: require('./pages/hasilfuzzy'),
   grafikhasil: require('./pages/grafikhasil'),
 };
 
