@@ -47,7 +47,7 @@
 <form action="" method="post" class="kotak isi sempit" autocomplete="off">
   <div>
     <label for="input_nama">Nama kabupaten</label>
-    <input type="text" name="input_nama" id="input_nama" value="<%= data ? data.kabupaten : inputNama %>">
+    <input type="text" name="input_nama" id="input_nama" value="<%= data ? data.kabupaten : inputNama %>" required>
   </div>
   <div class="aksi">
     <button type="submit" name="<%= mode === 'tambah' ? 'input_tambah' : 'input_ubah' %>" value="SIMPAN" class="tombol utama">Simpan</button>

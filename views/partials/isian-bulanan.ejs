@@ -29,7 +29,7 @@ if (tahunDipilih && !tahun.includes(tahunDipilih)) tahun.push(tahunDipilih);
     <% bulan.forEach(function (m) { %>
     <div>
       <label for="<%= awalan + m[2] %>"><%= m[0] %></label>
-      <input type="text" inputmode="numeric" name="<%= m[2] %>" id="<%= awalan + m[2] %>" value="<%= nilai(m) %>">
+      <input type="text" inputmode="numeric" name="<%= m[2] %>" id="<%= awalan + m[2] %>" value="<%= nilai(m) %>" required pattern="[0-9]+">
     </div>
     <% }); %>
   </div>

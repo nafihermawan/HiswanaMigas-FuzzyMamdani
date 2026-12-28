@@ -51,20 +51,24 @@ function exponen(req, res, render) {
       return res.redirect('/?halaman=exponen');
     }
 
+    const kab = db.prepare('SELECT * FROM kab').all();
+    // Error tetap menampilkan form dengan isian terakhir, supaya tidak perlu diketik ulang.
+    const gagal = (galat) => render('exponen', {
+      aksi, mode: 'form', galat, kab, years: yearOptions(db), awal, akhir, kabupaten, alphaRaw, gammaRaw, kriteria,
+    });
+
     if (!/^\d{4}$/.test(awal) || !/^\d{4}$/.test(akhir)) {
-      return render('exponen', { aksi, mode: 'message', message: 'Tahun awal dan tahun akhir tidak valid' });
+      return gagal('Tahun awal dan tahun akhir tidak valid.');
     }
 
     if (Number(awal) > Number(akhir)) {
-      return render('exponen', { aksi, mode: 'message', message: 'Tahun awal tidak boleh lebih besar dari tahun akhir' });
+      return gagal('Tahun awal tidak boleh lebih besar dari tahun akhir.');
     }
 
     if (!isCari && (alphaRaw === '' || gammaRaw === '' || !Number.isFinite(alpha) || !Number.isFinite(gamma)
       || alpha < 0 || alpha > 1 || gamma < 0 || gamma > 1)) {
-      return render('exponen', { aksi, mode: 'message', message: 'Cek kembali nilai Alpha dan Gamma (harus angka 0 sampai 1)' });
+      return gagal('Alpha dan Gamma harus diisi angka 0 sampai 1.');
     }
-
-    const kab = db.prepare('SELECT * FROM kab').all();
 
     if (kabupaten === SEMUA) {
       const daftar = [];
@@ -77,7 +81,7 @@ function exponen(req, res, render) {
         }
         const probe = hitungHolt(rows, 0.5, 0.5);
         if (probe.errormonth) {
-          dilewati.push(`${k.kabupaten} (${probe.errormonth})`);
+          dilewati.push(`${k.kabupaten} (data ${probe.errormonth.replace('Bulan - ', '')} kosong)`);
           continue;
         }
         let pAlpha = alpha;
@@ -95,7 +99,7 @@ function exponen(req, res, render) {
       }
 
       if (!daftar.length) {
-        return render('exponen', { aksi, mode: 'message', message: 'Data tidak ditemukan untuk semua kabupaten pada rentang tahun tersebut' });
+        return gagal('Data tidak ditemukan untuk semua kabupaten pada rentang tahun tersebut');
       }
 
       let notif = null;
@@ -133,18 +137,18 @@ function exponen(req, res, render) {
 
     const rows = ambilRows(kabupaten, awal, akhir);
     if (!rows.length) {
-      return render('exponen', { aksi, mode: 'message', message: 'Data tidak ditemukan dalam database' });
+      return gagal(`Data permintaan ${kabupaten} untuk ${awal}–${akhir} tidak ditemukan.`);
     }
 
     const probe = hitungHolt(rows, 0.5, 0.5);
     if (probe.errormonth) {
-      return render('exponen', { aksi, mode: 'message', message: 'Telah terjadi error pada ' + probe.errormonth });
+      return gagal(`Data permintaan ${kabupaten} belum lengkap: ${probe.errormonth.replace('Bulan - ', '')}.`);
     }
 
     if (isCari) {
       const best = cariAlphaGamma(rows, { kriteria });
       if (!best) {
-        return render('exponen', { aksi, mode: 'message', message: 'Tidak menemukan kombinasi alpha dan gamma yang valid' });
+        return gagal('Tidak menemukan kombinasi alpha dan gamma yang valid');
       }
 
       const totalBulan = rows.length * 12;
@@ -153,7 +157,8 @@ function exponen(req, res, render) {
         if (pembanding.some((p) => p.alpha === a && p.gamma === g)) return;
         const r = hitungHolt(rows, a, g);
         if (r.errormonth) return;
-        pembanding.push({ label, alpha: a, gamma: g, mape: r.mape, dipilih: a === best.alpha && g === best.gamma });
+        const uji = validasiHoldout(rows, a, g);
+        pembanding.push({ label, alpha: a, gamma: g, mape: r.mape, uji: uji ? uji.mape : null, dipilih: a === best.alpha && g === best.gamma });
       };
       tambahPembanding('Terpilih', best.alpha, best.gamma);
       tambahPembanding('Umum: 0,2 / 0,2', 0.2, 0.2);
@@ -173,10 +178,10 @@ function exponen(req, res, render) {
 
       const pakaiHoldout = best.kriteria === 'holdout' && best.holdout;
       const skorTampil = pakaiHoldout ? best.holdout.mape : best.mape;
-      const labelSkor = pakaiHoldout ? 'MAPE uji (hold-out)' : 'MAPE data (in-sample)';
+      const labelSkor = pakaiHoldout ? 'MAPE uji' : 'MAPE data';
 
       const alasan = {
-        kriteria: `Kombinasi ini dipilih karena ${labelSkor}-nya terkecil, yaitu ${numberFormat(skorTampil, 2)}%. MAPE adalah rata-rata persentase selisih ramalan terhadap data aktual.`,
+        kriteria: `Kombinasi ini dipilih karena ${labelSkor} paling kecil, yaitu ${numberFormat(skorTampil, 2)}%. MAPE adalah rata-rata persentase selisih ramalan terhadap data aktual.`,
         nilai: [
           { nama: 'Alpha', nilai: best.alpha, arti: artiAlpha },
           { nama: 'Gamma', nilai: best.gamma, arti: artiGamma },
@@ -235,13 +240,14 @@ function exponen(req, res, render) {
   }
 
   const kab = db.prepare('SELECT * FROM kab').all();
+  const { terakhir } = db.prepare('SELECT MAX(tahun) AS terakhir FROM pasokan').get();
   return render('exponen', {
     aksi,
     mode: 'form',
     kab,
     years: yearOptions(db),
     awal: req.query.input_awal || '',
-    akhir: req.query.input_akhir || '',
+    akhir: req.query.input_akhir || terakhir || '',
     kabupaten: req.query.Kabupaten || '',
     kriteria: 'mape',
     alphaRaw: req.query.alpha || '',

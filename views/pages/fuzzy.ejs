@@ -78,6 +78,7 @@
     <% if (!hasil) { %>
     <p>Hasilnya tampil di sini setelah Anda mengisi parameter dan klik Proses.</p>
     <% } else if (!adaZ) { %>
+    <p>Belum ada hasil untuk parameter ini.</p>
     <p class="notif gagal">Jumlah pasokan tidak bisa dihitung dari angka ini. Periksa kembali parameternya.</p>
     <% } else { %>
     <p class="besar"><%= numberFormat(Math.ceil(hasil.z)) %></p>

@@ -2,26 +2,22 @@
   // Alpha dan gamma ditampilkan dengan koma, sama seperti angka lain.
   const desimal = (v) => String(v).replace('.', ',');
 %>
-<% if (mode === 'message') { %>
-<p class="notif gagal" role="status"><%= message %></p>
-<a href="?halaman=exponen" class="tombol">Kembali ke input parameter</a>
-<% } else if (mode === 'result-all') { %>
+<% if (locals.galat) { %>
+<p class="notif gagal" role="alert"><%= galat %></p>
+<% } %>
+<% if (mode === 'result-all') { %>
 <%
   const NAMA = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const tahunRamalan = [...new Set(daftar.map((r) => Number(r.tahunterakhir) + 1))];
 %>
 <%- include('../partials/notif', { notif: locals.notif }) %>
 <% if (dilewati.length) { %>
-<p class="notif gagal" role="status">Dilewati: <%= dilewati.join(', ') %></p>
+<p class="notif gagal" role="status" data-tetap>Dilewati: <%= dilewati.join(', ') %></p>
 <% } %>
 <header class="judul">
   <div>
     <h2>Hasil peramalan semua kabupaten</h2>
-    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari otomatis untuk tiap kabupaten, dipilih yang ' + (locals.kriteria === 'holdout' ? 'MAPE uji (hold-out)' : 'MAPE data (in-sample)') + '-nya terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %>
-      <% if (daftar.some(function (r) { return r.validasi; })) { %>
-      Kolom <b>MAPE uji</b> adalah validasi hold-out: model dilatih tanpa tahun terakhir, lalu diramal dan dibandingkan dengan data aktual tahun itu.
-      <% } %>
-    </p>
+    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari per kabupaten berdasarkan ' + (locals.kriteria === 'holdout' ? 'MAPE uji' : 'MAPE data') + ' terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %></p>
   </div>
   <form action="?halaman=exponen&aksi=hitung" method="post" class="aksi">
     <input type="hidden" name="input_hitung" value="hitung">
@@ -49,7 +45,7 @@
           <th scope="col">Kabupaten</th>
           <th scope="col" class="angka">Alpha</th>
           <th scope="col" class="angka">Gamma</th>
-          <th scope="col" class="angka">MAPE</th>
+          <th scope="col" class="angka">MAPE data</th>
           <th scope="col" class="angka">MAPE uji</th>
           <th scope="col" class="angka">Periode (n)</th>
           <th scope="col" class="angka">SSE</th>
@@ -73,6 +69,9 @@
     </table>
   </div>
 </section>
+<% if (daftar.some(function (r) { return r.validasi; })) { %>
+<p class="catatan">MAPE uji: model dilatih tanpa tahun terakhir, lalu ramalannya dibandingkan dengan data aktual tahun itu.</p>
+<% } %>
 
 <section class="kotak">
   <div class="kotak-head"><h2>Ramalan permintaan<%= tahunRamalan.length === 1 ? ' ' + tahunRamalan[0] : '' %></h2></div>
@@ -147,22 +146,32 @@
         <input type="text" inputmode="decimal" name="input_gamma" id="input_gamma" value="<%= desimal(gammaRaw) %>">
       </div>
     </div>
-    <div class="aksi">
-      <label class="cari-kriteria">Cari berdasarkan
-        <select name="input_kriteria">
-          <option value="mape" <%= locals.kriteria === 'holdout' ? '' : 'selected' %>>MAPE data (in-sample)</option>
-          <option value="holdout" <%= locals.kriteria === 'holdout' ? 'selected' : '' %>>MAPE uji (hold-out)</option>
+    <div class="aksi-holt">
+      <div class="aksi">
+        <button type="submit" class="tombol <%= adaHasil ? '' : 'utama' %>"><%= adaHasil ? 'Hitung ulang' : 'Proses' %></button>
+        <% if (adaHasil) { %>
+        <button type="submit" name="input_save" value="Simpan hasil" class="tombol utama">Simpan hasil</button>
+        <% } %>
+      </div>
+      <div class="cari-kriteria">
+        <label for="input_kriteria">Cari berdasarkan</label>
+        <select name="input_kriteria" id="input_kriteria">
+          <option value="mape" <%= locals.kriteria === 'holdout' ? '' : 'selected' %>>MAPE data</option>
+          <option value="holdout" <%= locals.kriteria === 'holdout' ? 'selected' : '' %>>MAPE uji</option>
         </select>
-      </label>
-      <button type="submit" class="tombol <%= adaHasil ? '' : 'utama' %>"><%= adaHasil ? 'Hitung ulang' : 'Proses' %></button>
-      <button type="submit" name="input_cari" value="cari" class="tombol">Cari alpha &amp; gamma terbaik</button>
-      <% if (adaHasil) { %>
-      <button type="submit" name="input_save" value="Simpan hasil" class="tombol utama">Simpan hasil</button>
-      <% } %>
+        <button type="submit" name="input_cari" value="cari" class="tombol">Cari alpha &amp; gamma terbaik</button>
+      </div>
     </div>
+    <details class="aturan">
+      <summary>Tentang metode dan MAPE</summary>
+      <ul>
+        <li><b>Metode Holt's:</b> memodelkan level dan tren bulanan, tanpa komponen musiman.</li>
+        <li><b>MAPE data (in-sample):</b> kesalahan ramalan pada data yang dipakai untuk menghitung.</li>
+        <li><b>MAPE uji (hold-out):</b> model dilatih tanpa tahun terakhir, lalu ramalannya dibandingkan dengan data aktual tahun itu.</li>
+      </ul>
+    </details>
   </section>
 </form>
-<p class="catatan">Metode Holt's memodelkan level dan tren bulanan (tanpa komponen musiman). MAPE utama dihitung dari data yang dipakai (in-sample); validasi out-of-sample ditampilkan setelah hasil muncul.</p>
 
 <% if (locals.alasan) { %>
 <section class="kotak alasan">
@@ -176,7 +185,7 @@
     </dl>
     <p><%= alasan.metode %></p>
     <% if (alasan.validasi) { %>
-    <p>Uji out-of-sample: model dilatih hanya sampai <%= alasan.validasi.tahunLatih %>, lalu diramal untuk <%= alasan.validasi.tahun %> dan dibandingkan dengan data aktual → MAPE <%= numberFormat(alasan.validasi.mape, 2) %>%. Angka ini mengukur ramalan pada data yang belum pernah dilihat model.</p>
+    <p>MAPE uji <b><%= numberFormat(alasan.validasi.mape, 2) %>%</b>: model dilatih sampai <%= alasan.validasi.tahunLatih %>, lalu ramalan <%= alasan.validasi.tahun %> dibandingkan dengan data aktual.</p>
     <% } %>
   </div>
   <div class="geser">
@@ -187,7 +196,8 @@
           <th scope="col">Pilihan</th>
           <th scope="col" class="angka">Alpha</th>
           <th scope="col" class="angka">Gamma</th>
-          <th scope="col" class="angka">MAPE</th>
+          <th scope="col" class="angka">MAPE data</th>
+          <% if (alasan.validasi) { %><th scope="col" class="angka">MAPE uji</th><% } %>
         </tr>
       </thead>
       <tbody>
@@ -197,6 +207,7 @@
           <td class="angka"><%= desimal(p.alpha) %></td>
           <td class="angka"><%= desimal(p.gamma) %></td>
           <td class="angka"><%= numberFormat(p.mape, 2) %>%</td>
+          <% if (alasan.validasi) { %><td class="angka"><%= p.uji === null ? '' : numberFormat(p.uji, 2) + '%' %></td><% } %>
         </tr>
         <% }); %>
       </tbody>
@@ -208,14 +219,17 @@
 <% if (adaHasil) {
   const NAMA = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 %>
-<dl class="kotak ringkas">
-  <div><dd><%= numberFormat(result.mape, 2) %>%</dd><dt>MAPE</dt></div>
+<dl class="kotak ringkas <%= locals.validasi ? 'lima' : '' %>">
+  <div><dd><%= numberFormat(result.mape, 2) %>%</dd><dt>MAPE data</dt></div>
+  <% if (locals.validasi) { %>
+  <div><dd><%= numberFormat(validasi.mape, 2) %>%</dd><dt>MAPE uji <%= validasi.tahun %></dt></div>
+  <% } %>
   <div><dd><%= result.n %></dd><dt>Jumlah periode (n)</dt></div>
   <div class="panjang"><dd><%= numberFormat(result.sse, 2) %></dd><dt>SSE</dt></div>
   <div class="panjang"><dd><%= numberFormat(result.mse, 2) %></dd><dt>MSE</dt></div>
 </dl>
 <% if (locals.validasi) { %>
-<p class="catatan">Validasi out-of-sample: model dilatih dengan data sampai <%= validasi.tahunLatih %>, lalu diramal untuk <%= validasi.tahun %> dan dibandingkan dengan data aktual → MAPE <%= numberFormat(validasi.mape, 2) %>%, MSE <%= numberFormat(validasi.mse, 2) %>.</p>
+<p class="catatan">MAPE uji didapat dengan melatih model sampai <%= validasi.tahunLatih %>, lalu membandingkan ramalan <%= validasi.tahun %> dengan data aktual (MSE uji <%= numberFormat(validasi.mse, 2) %>).</p>
 <% } %>
 <div class="hasil-holt">
   <section class="kotak">
