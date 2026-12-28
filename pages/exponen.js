@@ -45,6 +45,7 @@ function exponen(req, res, render) {
     const alpha = Number(alphaRaw);
     const gamma = Number(gammaRaw);
     const isCari = Boolean(b.input_cari);
+    const kriteria = b.input_kriteria === 'holdout' ? 'holdout' : 'mape';
 
     if (!b.input_hitung && !isCari) {
       return res.redirect('/?halaman=exponen');
@@ -82,7 +83,7 @@ function exponen(req, res, render) {
         let pAlpha = alpha;
         let pGamma = gamma;
         if (isCari) {
-          const best = cariAlphaGamma(rows);
+          const best = cariAlphaGamma(rows, { kriteria });
           if (!best) {
             dilewati.push(`${k.kabupaten} (alpha/gamma tidak ditemukan)`);
             continue;
@@ -124,6 +125,7 @@ function exponen(req, res, render) {
         alphaRaw,
         gammaRaw,
         isCari,
+        kriteria,
         notif,
         round,
       });
@@ -140,7 +142,7 @@ function exponen(req, res, render) {
     }
 
     if (isCari) {
-      const best = cariAlphaGamma(rows);
+      const best = cariAlphaGamma(rows, { kriteria });
       if (!best) {
         return render('exponen', { aksi, mode: 'message', message: 'Tidak menemukan kombinasi alpha dan gamma yang valid' });
       }
@@ -169,8 +171,12 @@ function exponen(req, res, render) {
         : best.gamma < 0.35 ? 'Sedang: tren mengikuti perubahan secara bertahap.'
         : 'Besar: tren cepat berubah mengikuti bulan-bulan terakhir.';
 
+      const pakaiHoldout = best.kriteria === 'holdout' && best.holdout;
+      const skorTampil = pakaiHoldout ? best.holdout.mape : best.mape;
+      const labelSkor = pakaiHoldout ? 'MAPE uji (hold-out)' : 'MAPE data (in-sample)';
+
       const alasan = {
-        kriteria: `Kombinasi ini dipilih karena MAPE-nya terkecil, yaitu ${numberFormat(best.mape, 2)}%. MAPE adalah rata-rata persentase selisih ramalan terhadap data aktual.`,
+        kriteria: `Kombinasi ini dipilih karena ${labelSkor}-nya terkecil, yaitu ${numberFormat(skorTampil, 2)}%. MAPE adalah rata-rata persentase selisih ramalan terhadap data aktual.`,
         nilai: [
           { nama: 'Alpha', nilai: best.alpha, arti: artiAlpha },
           { nama: 'Gamma', nilai: best.gamma, arti: artiGamma },
@@ -190,6 +196,7 @@ function exponen(req, res, render) {
         kabupaten,
         alphaRaw: String(best.alpha),
         gammaRaw: String(best.gamma),
+        kriteria,
         alasan,
         notif: 'Alpha dan Gamma terbaik sudah diisi. Klik Proses untuk melihat hasil peramalan.',
       });
@@ -220,6 +227,7 @@ function exponen(req, res, render) {
       kabupaten,
       alphaRaw,
       gammaRaw,
+      kriteria,
       notif,
       validasi,
       round,
@@ -235,6 +243,7 @@ function exponen(req, res, render) {
     awal: req.query.input_awal || '',
     akhir: req.query.input_akhir || '',
     kabupaten: req.query.Kabupaten || '',
+    kriteria: 'mape',
     alphaRaw: req.query.alpha || '',
     gammaRaw: req.query.gamma || '',
   });

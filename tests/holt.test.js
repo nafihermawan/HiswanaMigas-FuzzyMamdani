@@ -133,3 +133,17 @@ test('Holt\'s: pencarian alpha/gamma terbaik memilih MAPE terkecil', () => {
     assert.ok(best.mape <= other.mape + 1e-12, `lebih buruk dari ${alpha}/${gamma}`);
   }
 });
+
+test('Holt\'s: pencarian dengan kriteria hold-out memilih MAPE uji terkecil', () => {
+  const best = cariAlphaGamma(sleman, { kriteria: 'holdout' });
+  assert.ok(best);
+  assert.equal(best.kriteria, 'holdout');
+  assert.ok(best.holdout);
+  assert.equal(best.holdout.tahun, '2017');
+  assert.ok(Math.abs(best.skor - best.holdout.mape) < 1e-9);
+
+  for (const [alpha, gamma] of [[0.2, 0.9], [0.5, 0.5], [0.1, 0.1], [0.3, 0.1]]) {
+    const uji = validasiHoldout(sleman, alpha, gamma);
+    if (uji) assert.ok(best.skor <= uji.mape + 1e-12, `hold-out lebih buruk dari ${alpha}/${gamma}`);
+  }
+});

@@ -17,7 +17,7 @@
 <header class="judul">
   <div>
     <h2>Hasil peramalan semua kabupaten</h2>
-    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari otomatis untuk tiap kabupaten, dipilih yang MAPE-nya terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %>
+    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari otomatis untuk tiap kabupaten, dipilih yang ' + (locals.kriteria === 'holdout' ? 'MAPE uji (hold-out)' : 'MAPE data (in-sample)') + '-nya terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %>
       <% if (daftar.some(function (r) { return r.validasi; })) { %>
       Kolom <b>MAPE uji</b> adalah validasi hold-out: model dilatih tanpa tahun terakhir, lalu diramal dan dibandingkan dengan data aktual tahun itu.
       <% } %>
@@ -30,6 +30,7 @@
     <input type="hidden" name="input_kabupaten" value="<%= kabupaten %>">
     <% if (isCari) { %>
     <input type="hidden" name="input_cari" value="cari">
+    <input type="hidden" name="input_kriteria" value="<%= locals.kriteria === 'holdout' ? 'holdout' : 'mape' %>">
     <% } else { %>
     <input type="hidden" name="input_alpha" value="<%= alphaRaw %>">
     <input type="hidden" name="input_gamma" value="<%= gammaRaw %>">
@@ -147,10 +148,16 @@
       </div>
     </div>
     <div class="aksi">
+      <label class="cari-kriteria">Cari berdasarkan
+        <select name="input_kriteria">
+          <option value="mape" <%= locals.kriteria === 'holdout' ? '' : 'selected' %>>MAPE data (in-sample)</option>
+          <option value="holdout" <%= locals.kriteria === 'holdout' ? 'selected' : '' %>>MAPE uji (hold-out)</option>
+        </select>
+      </label>
       <button type="submit" class="tombol <%= adaHasil ? '' : 'utama' %>"><%= adaHasil ? 'Hitung ulang' : 'Proses' %></button>
       <button type="submit" name="input_cari" value="cari" class="tombol">Cari alpha &amp; gamma terbaik</button>
       <% if (adaHasil) { %>
-      <button type="submit" name="input_save" value="SIMPAN HASIL" class="tombol utama">Simpan hasil</button>
+      <button type="submit" name="input_save" value="Simpan hasil" class="tombol utama">Simpan hasil</button>
       <% } %>
     </div>
   </section>
