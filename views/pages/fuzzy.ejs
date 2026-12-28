@@ -17,6 +17,7 @@
 <div class="fuzzy">
   <form method="post" action="?halaman=fuzzy&aksi=hitung" autocomplete="off" class="kotak isi">
     <input type="hidden" name="saran_kabupaten" value="<%= saranKabupaten %>">
+    <input type="hidden" name="saran_hasil" value="<%= saranHasil %>">
     <header class="fuzzy-kepala">
       <div>
         <h2>Parameter</h2>
@@ -26,6 +27,12 @@
         <select form="form-saran" name="saran_kabupaten" aria-label="Kabupaten sumber data">
           <% kab.forEach(function (k) { %>
           <option value="<%= k.kabupaten %>" <%= saranKabupaten === k.kabupaten ? 'selected' : '' %>><%= k.kabupaten %></option>
+          <% }); %>
+        </select>
+        <select form="form-saran" name="saran_hasil" class="sumber" aria-label="Sumber ramalan Holt's">
+          <option value="auto" <%= !saranHasil || saranHasil === 'auto' ? 'selected' : '' %>>Hitung otomatis (α/γ terbaik)</option>
+          <% daftarHasil.forEach(function (h) { %>
+          <option value="<%= h.id_exponensial %>" <%= String(saranHasil) === String(h.id_exponensial) ? 'selected' : '' %>><%= h.kabupaten %> <%= h.tahun %> · α <%= String(h.alpha).replace('.', ',') %> γ <%= String(h.gamma).replace('.', ',') %> · MAPE <%= numberFormat(h.mape, 2) %>%</option>
           <% }); %>
         </select>
         <button type="submit" form="form-saran" class="tombol">Isi saran</button>
@@ -61,6 +68,7 @@
         <li><b>Batas pasokan:</b> rentang ramalan Holt's tahun berikutnya. Kalau ramalan tidak bisa dihitung, dipakai sebaran permintaan.</li>
         <li><b>Permintaan (X):</b> rata-rata ramalan permintaan bulanan tahun berikutnya dari Holt's; kalau ramalan tidak bisa dihitung, dipakai bulan Desember data terakhir.</li>
         <li><b>Persediaan (Y):</b> bulan Desember pada tahun data terakhir.</li>
+        <li><b>Sumber ramalan Holt's:</b> "Hitung otomatis" memakai α/γ terbaik saat itu; memilih baris "Hasil tersimpan" memakai 12 bulan ramalan dari menu Hasil Double Exponensial yang sudah disimpan (X = rata-rata bulanan, C = rentang ramalan).</li>
       </ul>
     </details>
   </form>

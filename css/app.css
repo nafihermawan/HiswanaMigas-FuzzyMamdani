@@ -412,9 +412,28 @@ form.aksi::before, form.aksi::after { content: none; }
   .app-body .fuzzy legend { padding-top: 0; }
 }
 
-.catatan { margin-top: 16px; color: var(--teks-2); font-size: 13px; }
+.app-body .catatan { margin: 16px 0; color: var(--teks-2); font-size: 13px; }
 .lencana { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--ungu-muda); color: var(--ungu); font-size: 11px; font-weight: 500; vertical-align: middle; }
 .simpan-fuzzy { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--garis); }
 .simpan-fuzzy .baris { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .simpan-fuzzy .baris > div { min-width: 200px; }
-.cari-kriteria { display: flex; align-items: center; gap: 8px; margin: 0; }
+.aksi-holt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; }
+.cari-kriteria { display: flex; align-items: center; gap: 8px; }
+.app-body .cari-kriteria label { margin: 0 4px 0 0; white-space: nowrap; }
+.isi .cari-kriteria select { width: 140px; }
+.cari-kriteria .tombol { flex: none; }
+.alasan .isi p + p { margin-top: 12px; }
+.alasan .isi p b { color: var(--teks); font-weight: 500; }
+.ringkas.lima { grid-template-columns: 1fr 1fr 1.2fr 1.8fr 1.8fr; }
+.catatan + .kotak, .catatan + .hasil-holt { margin-top: 24px; }
+@media (max-width: 767px) {
+  .ringkas.lima { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dl.ringkas.lima > :nth-child(3) { grid-column: 1 / -1; }
+  .aksi-holt > .aksi, .cari-kriteria { width: 100%; }
+  .aksi-holt > .aksi .tombol { flex: 1; }
+  .cari-kriteria { flex-wrap: wrap; }
+  .isi .cari-kriteria select { flex: 1; width: auto; min-width: 0; }
+  .cari-kriteria .tombol { flex: 1 0 100%; }
+}
+.saran { flex-wrap: wrap; }
+.saran select.sumber { width: 280px; max-width: 100%; }

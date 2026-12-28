@@ -106,6 +106,44 @@ function saranDariData(kabupaten) {
   };
 }
 
+function saranDariHasil(row) {
+  const kabupaten = String(row.kabupaten);
+  const rowsPasokan = db.prepare('SELECT * FROM pasokan WHERE nama_kab = ? ORDER BY tahun ASC').all(kabupaten);
+  const rowsPersediaan = db.prepare('SELECT * FROM persediaan WHERE nama_kab = ? ORDER BY tahun ASC').all(kabupaten);
+  if (!rowsPasokan.length || !rowsPersediaan.length) return null;
+
+  const permintaan = [];
+  for (const r of rowsPasokan) for (const m of BULAN) permintaan.push(Number(r[m]) || 0);
+  const persediaan = [];
+  for (const r of rowsPersediaan) for (const m of BULAN) persediaan.push(Number(r[m]) || 0);
+  if (!permintaan.some((v) => v > 0) || !persediaan.some((v) => v > 0)) return null;
+
+  const ramalan = BULAN.map((m) => Number(row[m]));
+  if (!ramalan.some((v) => v > 0)) return null;
+
+  const [A1, A2, A3] = tigaBatas(permintaan);
+  const [B1, B2, B3] = tigaBatas(persediaan);
+  const [C1, C2, C3] = tigaBatas(ramalan);
+  const X = Math.round(ramalan.reduce((s, v) => s + v, 0) / ramalan.length);
+
+  const terakhirB = rowsPersediaan[rowsPersediaan.length - 1];
+  const Y = Number(terakhirB.des) || B2;
+
+  const tahunAwal = String(rowsPasokan[0].tahun);
+  const tahunAkhir = String(rowsPasokan[rowsPasokan.length - 1].tahun);
+  const pesan = `Parameter diisi dari hasil Holt's tersimpan ${kabupaten} ${row.tahun} (alpha ${row.alpha}, gamma ${row.gamma}, MAPE ${numberFormat(row.mape, 2)}%): X = rata-rata ramalan permintaan bulanan ${row.tahun}, C = rentang ramalan bulanan, A/B = persentil 10/50/90 data ${tahunAwal}–${tahunAkhir}, Y = persediaan Desember ${tahunAkhir}.`;
+
+  return {
+    isian: {
+      A1: tulisAngka(A1), A2: tulisAngka(A2), A3: tulisAngka(A3),
+      B1: tulisAngka(B1), B2: tulisAngka(B2), B3: tulisAngka(B3),
+      C1: tulisAngka(C1), C2: tulisAngka(C2), C3: tulisAngka(C3),
+      X: tulisAngka(X), Y: tulisAngka(Y),
+    },
+    pesan,
+  };
+}
+
 function isianKosong() {
   return Object.fromEntries(KOLOM.map((k) => [k, '']));
 }
@@ -139,6 +177,9 @@ module.exports = function fuzzy(req, res, render) {
   const aksi = getAksi(req);
   const b = req.body || {};
   const kab = db.prepare('SELECT kabupaten FROM kab ORDER BY id_kabupaten').all();
+  const daftarHasil = db.prepare(
+    'SELECT id_exponensial, kabupaten, tahun, alpha, gamma, mape FROM hasil_eponensial ORDER BY id_exponensial DESC'
+  ).all();
 
   if (aksi === 'simpan' && req.method === 'POST') {
     return simpanHasilFuzzy(req, res, b);
@@ -146,6 +187,35 @@ module.exports = function fuzzy(req, res, render) {
 
   if (aksi === 'saran' && req.method === 'POST') {
     const kabupaten = String(b.saran_kabupaten ?? '').trim();
+    const sumber = String(b.saran_hasil ?? 'auto').trim() || 'auto';
+    if (sumber !== 'auto') {
+      const row = db.prepare('SELECT * FROM hasil_eponensial WHERE id_exponensial = ?').get(Number(sumber));
+      const saranHasil = row ? saranDariHasil(row) : null;
+      if (!saranHasil) {
+        return render('fuzzy', {
+          aksi,
+          isian: isianKosong(),
+          galat: { pesan: "Hasil Holt's tersimpan yang dipilih tidak ditemukan atau datanya belum lengkap.", salah: [] },
+          hasil: null,
+          kab,
+          saranKabupaten: row ? row.kabupaten : kabupaten,
+          saran: null,
+          daftarHasil,
+          saranHasil: String(sumber),
+        });
+      }
+      return render('fuzzy', {
+        aksi,
+        isian: saranHasil.isian,
+        galat: null,
+        hasil: null,
+        kab,
+        saranKabupaten: row.kabupaten,
+        saran: saranHasil,
+        daftarHasil,
+        saranHasil: String(row.id_exponensial),
+      });
+    }
     const saran = kabupaten ? saranDariData(kabupaten) : null;
     if (!saran) {
       return render('fuzzy', {
@@ -156,6 +226,8 @@ module.exports = function fuzzy(req, res, render) {
         kab,
         saranKabupaten: kabupaten,
         saran: null,
+        daftarHasil,
+        saranHasil: 'auto',
       });
     }
     return render('fuzzy', {
@@ -166,14 +238,17 @@ module.exports = function fuzzy(req, res, render) {
       kab,
       saranKabupaten: kabupaten,
       saran,
+      daftarHasil,
+      saranHasil: 'auto',
     });
   }
 
   const saranKabupaten = String(b.saran_kabupaten ?? '').trim();
+  const saranHasil = String(b.saran_hasil ?? 'auto').trim() || 'auto';
   const isian = Object.fromEntries(KOLOM.map((k) => [k, String(b[k] ?? '').trim()]));
 
   if (aksi !== 'hitung' || req.method !== 'POST') {
-    return render('fuzzy', { aksi, isian, galat: null, hasil: null, kab, saranKabupaten, saran: null });
+    return render('fuzzy', { aksi, isian, galat: null, hasil: null, kab, saranKabupaten, saran: null, daftarHasil, saranHasil });
   }
 
   const v = Object.fromEntries(KOLOM.map((k) => [k, isian[k] === '' ? NaN : bacaAngka(isian[k])]));
@@ -188,5 +263,7 @@ module.exports = function fuzzy(req, res, render) {
     kab,
     saranKabupaten,
     saran: null,
+    daftarHasil,
+    saranHasil,
   });
 };
