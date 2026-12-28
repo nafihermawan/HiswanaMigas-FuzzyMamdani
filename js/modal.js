@@ -35,6 +35,7 @@
     d.addEventListener('close', function () {
       var pesan = d.querySelector('.notif');
       if (pesan) pesan.remove();
+      d.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
       // Supaya memuat ulang halaman tidak membuka modal lagi.
       history.replaceState(null, '', d.dataset.urlTutup);
     });

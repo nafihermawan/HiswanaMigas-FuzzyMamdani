@@ -113,7 +113,14 @@ app.all('/', (req, res, next) => {
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).send('Terjadi kesalahan pada server');
+  if (!(req.session && req.session.login)) return res.status(500).send('Terjadi kesalahan pada server');
+  res.status(500).render('admin', {
+    page: '',
+    body: '<header class="judul"><h1>Halaman gagal dimuat</h1></header><a class="tombol" href="/">Kembali ke Beranda</a>',
+    dateText: helpers.formatDate(new Date()),
+    chart: null,
+    flash: { type: 'danger', message: 'Gagal memuat halaman: terjadi kesalahan pada server. Coba lagi sebentar lagi.' },
+  });
 });
 
 app.listen(PORT, () => {

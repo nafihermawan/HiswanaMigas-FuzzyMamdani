@@ -437,3 +437,16 @@ form.aksi::before, form.aksi::after { content: none; }
 }
 .saran { flex-wrap: wrap; }
 .saran select.sumber { width: 280px; max-width: 100%; }
+
+/* ---------- Popup error ---------- */
+/* Pesan error dipindah ke popup oleh js/popup-galat.js. Tanpa JavaScript, pesannya tetap tampil di halaman. */
+.js .notif.gagal:not([data-tetap]) { display: none; }
+.popup-galat { width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 28px 24px 24px; border: 0; border-radius: 14px; background: #fff; color: var(--teks); box-shadow: 0 24px 64px rgba(33, 26, 46, .3); text-align: center; overflow-y: auto; }
+.popup-galat::backdrop { background: rgba(33, 26, 46, .5); }
+.popup-galat .tanda { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; background: #fdf0ef; color: var(--merah); font-size: 24px; font-weight: 500; }
+.popup-galat h2 { margin: 0 0 8px; font-size: 18px; font-weight: 500; line-height: 1.4; }
+.popup-galat p { margin: 0; color: var(--teks-2); overflow-wrap: anywhere; }
+.popup-galat p + p { margin-top: 8px; }
+.popup-galat .tombol { width: 100%; margin: 24px 0 0; }
+.app-body input[aria-invalid], .app-body select[aria-invalid] { border-color: var(--merah); background: #fdf0ef; }
+.app-body .hasil td.dataTables_empty { position: static; text-align: left; text-transform: none; font-weight: 400; color: var(--teks-2); }
