@@ -6,6 +6,11 @@ const bulan = [
   ['September', 'sep'], ['Oktober', 'okt'], ['November', 'nov'], ['Desember', 'des'],
 ];
 const dasar = (d) => (d.tahunawal === d.tahunakhir ? d.tahunawal : d.tahunawal + '\u2013' + d.tahunakhir);
+// Seluruh rentang diperiksa, karena data simulasi bisa berada di tengahnya.
+const pakaiSimulasi = (d) => {
+  for (let t = Number(d.tahunawal); t <= Number(d.tahunakhir); t++) if (isSimulasi(t)) return true;
+  return false;
+};
 %>
 <header class="judul">
   <h1><%= mode === 'hapus' ? 'Hapus Hasil Peramalan' : 'Hasil Double Exponensial' %></h1>
@@ -22,10 +27,20 @@ const dasar = (d) => (d.tahunawal === d.tahunakhir ? d.tahunawal : d.tahunawal +
 <%- include('../partials/hapus', { notif, row: data, nama: data ? 'peramalan ' + data.kabupaten + ' tahun ' + data.tahun + ' (alpha ' + String(data.alpha).replace('.', ',') + ', gamma ' + String(data.gamma).replace('.', ',') + ')' : '', kembali: '?halaman=hasilexponen' }) %>
 <% } else { %>
 <%- include('../partials/notif', { notif }) %>
-<% if (all.some(function (d) { return isSimulasi(d.tahunawal) || isSimulasi(d.tahunakhir); })) { %>
+<% if (all.some(function (d) { return pakaiSimulasi(d); })) { %>
 <p class="catatan">Hasil dengan data dasar bertanda <span class="lencana">simulasi</span> memakai data buatan untuk tahun 2018–2025.</p>
 <% } %>
+<%
+const namaKab = new Map(all.map((d) => [d.kabupaten.toLowerCase(), d.kabupaten]));
+const saringan = [
+  ['Kabupaten', 0, [...namaKab.values()].sort()],
+  ['Tahun ramalan', 1, [...new Set(all.map((d) => String(d.tahun)))].sort().reverse()],
+];
+%>
 <section class="kotak">
+  <% if (all.length) { %>
+  <%- include('../partials/saring', { halaman: 'hasilexponen', saringan, terbaru: Math.max(...all.map((d) => d.id_exponensial)) }) %>
+  <% } %>
   <table class="hasil ringkasan" id="tabel">
     <thead>
       <tr>
@@ -45,7 +60,7 @@ const dasar = (d) => (d.tahunawal === d.tahunakhir ? d.tahunawal : d.tahunawal +
       <tr data-rincian="rincian-<%= d.id_exponensial %>">
         <td><button type="button" class="buka" aria-expanded="false" title="Lihat rincian per bulan"><i class="fa fa-angle-right" aria-hidden="true"></i><%= d.kabupaten %></button></td>
         <td><%= d.tahun %></td>
-        <td class="layar-lebar"><%= dasar(d) %><% if (isSimulasi(d.tahunawal) || isSimulasi(d.tahunakhir)) { %> <span class="lencana">simulasi</span><% } %></td>
+        <td class="layar-lebar"><%= dasar(d) %><% if (pakaiSimulasi(d)) { %> <span class="lencana">simulasi</span><% } %></td>
         <td class="angka layar-lebar"><%= String(d.alpha).replace('.', ',') %></td>
         <td class="angka layar-lebar"><%= String(d.gamma).replace('.', ',') %></td>
         <td class="angka" data-order="<%= d.mape %>"><%= numberFormat(d.mape, 2) %>%</td>

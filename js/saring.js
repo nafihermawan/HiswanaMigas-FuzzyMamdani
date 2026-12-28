@@ -1,4 +1,4 @@
-// Filter kabupaten dan tahun (bisa pilih lebih dari satu) untuk tabel Data Permintaan dan Data Persediaan.
+// Filter kabupaten dan tahun (bisa pilih lebih dari satu) untuk tabel data dan Hasil Double Exponensial.
 // Pilihan diingat selama tab terbuka, supaya tidak hilang setelah menyimpan perubahan.
 $(function () {
   var kotak = document.getElementById('saring');
@@ -29,6 +29,11 @@ $(function () {
     sessionStorage.setItem(kunci, JSON.stringify(nilai));
   }
 
+  // Hasil yang baru disimpan dari halaman Perhitungan juga harus langsung terlihat.
+  var terbaru = Number(kotak.dataset.terbaru || 0);
+  if (terbaru > Number(sessionStorage.getItem(kunci + '-terbaru') || 0)) sessionStorage.removeItem(kunci);
+  sessionStorage.setItem(kunci + '-terbaru', terbaru);
+
   var simpanan = JSON.parse(sessionStorage.getItem(kunci) || '[]');
   filter.forEach(function (f, i) {
     centang(f).forEach(function (c) { c.checked = (simpanan[i] || []).includes(c.value); });
@@ -40,6 +45,7 @@ $(function () {
     filter[0].querySelector('button').focus();
   });
   // Data baru harus langsung terlihat, jadi filter dilepas saat input data dikirim.
-  document.querySelector('#modal-input form').addEventListener('submit', function () { sessionStorage.removeItem(kunci); });
+  var formInput = document.querySelector('#modal-input form');
+  if (formInput) formInput.addEventListener('submit', function () { sessionStorage.removeItem(kunci); });
   terapkan();
 });

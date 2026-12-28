@@ -50,20 +50,7 @@ const saringan = [
 <p class="catatan">Tahun bertanda <span class="lencana">simulasi</span> adalah data buatan, bukan data riil.</p>
 <% } %>
 <section class="kotak">
-  <div class="saring" id="saring" data-halaman="<%= halaman %>" hidden>
-    <% saringan.forEach(function (f) { const id = 'saring-' + f[1]; %>
-    <div class="pilih" data-kolom="<%= f[1] %>">
-      <span id="<%= id %>-label"><%= f[0] %></span>
-      <button type="button" popovertarget="<%= id %>" aria-labelledby="<%= id %>-label <%= id %>-nilai"><span class="pilih-nilai" id="<%= id %>-nilai">Semua</span><i class="fa fa-angle-down" aria-hidden="true"></i></button>
-      <div class="pilih-isi" id="<%= id %>" popover role="group" aria-labelledby="<%= id %>-label">
-        <% f[2].forEach(function (v) { %>
-        <label><input type="checkbox" value="<%= v %>"><%= v %></label>
-        <% }); %>
-      </div>
-    </div>
-    <% }); %>
-    <button type="button" class="tombol reset" hidden>Reset filter</button>
-  </div>
+  <%- include('saring', { halaman, saringan }) %>
   <table class="hasil lebar" id="tabel">
     <thead>
       <tr>
@@ -79,7 +66,7 @@ const saringan = [
       <% all.forEach(function (d) { %>
       <tr>
         <td><%= d.nama_kab %></td>
-        <td><%= d.tahun %><% if (isSimulasi(d.tahun)) { %> <span class="lencana">simulasi</span><% } %></td>
+        <td data-search="<%= d.tahun %>" data-order="<%= d.tahun %>"><%= d.tahun %><% if (isSimulasi(d.tahun)) { %> <span class="lencana">simulasi</span><% } %></td>
         <% bulan.forEach(function (m) { %>
         <td class="angka" data-order="<%= d[m[1]] %>"><%= numberFormat(d[m[1]]) %></td>
         <% }); %>

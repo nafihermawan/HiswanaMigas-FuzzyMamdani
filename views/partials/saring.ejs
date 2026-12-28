@@ -1,0 +1,15 @@
+<%# Filter tabel, dijalankan js/saring.js. Butuh: halaman, saringan [[label, nomor kolom, daftar nilai]]. Opsional: terbaru (id terbesar). %>
+<div class="saring" id="saring" data-halaman="<%= halaman %>" <% if (locals.terbaru) { %>data-terbaru="<%= terbaru %>"<% } %> hidden>
+  <% saringan.forEach(function (f) { const id = 'saring-' + f[1]; %>
+  <div class="pilih" data-kolom="<%= f[1] %>">
+    <span id="<%= id %>-label"><%= f[0] %></span>
+    <button type="button" popovertarget="<%= id %>" aria-labelledby="<%= id %>-label <%= id %>-nilai"><span class="pilih-nilai" id="<%= id %>-nilai">Semua</span><i class="fa fa-angle-down" aria-hidden="true"></i></button>
+    <div class="pilih-isi" id="<%= id %>" popover role="group" aria-labelledby="<%= id %>-label">
+      <% f[2].forEach(function (v) { %>
+      <label><input type="checkbox" value="<%= v %>"><%= v %></label>
+      <% }); %>
+    </div>
+  </div>
+  <% }); %>
+  <button type="button" class="tombol reset" hidden>Reset filter</button>
+</div>
