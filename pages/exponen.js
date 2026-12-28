@@ -1,6 +1,6 @@
 const db = require('../lib/db');
 const { getAksi, numberFormat, round, yearOptions } = require('../lib/helpers');
-const { hitungHolt, cariAlphaGamma } = require('../lib/holt');
+const { hitungHolt, cariAlphaGamma, validasiHoldout } = require('../lib/holt');
 
 const SEMUA = '__semua__';
 
@@ -29,7 +29,7 @@ function simpanHasil(record, awal, akhir) {
 
 function hitungSatu(kabupaten, rows, alpha, gamma) {
   const res = hitungHolt(rows, alpha, gamma);
-  return { kabupaten, alpha, gamma, ...res };
+  return { kabupaten, alpha, gamma, ...res, validasi: validasiHoldout(rows, alpha, gamma) };
 }
 
 function exponen(req, res, render) {
@@ -176,6 +176,7 @@ function exponen(req, res, render) {
           { nama: 'Gamma', nilai: best.gamma, arti: artiGamma },
         ],
         metode: `Sistem menguji kombinasi Alpha dan Gamma dari 0 sampai 1 (langkah 0,05), lalu memperhalus di sekitar nilai terbaik (langkah 0,01). Data ${awal}–${akhir} berisi ${totalBulan} bulan, dan ${totalBulan - 1} ramalan dinilai.`,
+        validasi: validasiHoldout(rows, best.alpha, best.gamma),
         pembanding,
       };
 
@@ -197,6 +198,7 @@ function exponen(req, res, render) {
     const result = hitungSatu(kabupaten, rows, alpha, gamma);
     const { array, n, sse, mse, mape, tahunfore, tahunterakhir } = result;
     let notif = null;
+    const validasi = result.validasi;
 
     if (b.input_save) {
       try {
@@ -219,6 +221,7 @@ function exponen(req, res, render) {
       alphaRaw,
       gammaRaw,
       notif,
+      validasi,
       round,
     });
   }

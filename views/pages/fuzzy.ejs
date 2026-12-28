@@ -20,7 +20,7 @@
     <header class="fuzzy-kepala">
       <div>
         <h2>Parameter</h2>
-        <p>Isi batas dari kecil ke besar, atau ambil dari data kabupaten.</p>
+        <p>Isi batas dari kecil ke besar, atau ambil saran dari data &amp; ramalan Holt's. Fuzzy Mamdani adalah sistem aturan (min–max–centroid), bukan model statistik.</p>
       </div>
       <div class="saran">
         <select form="form-saran" name="saran_kabupaten" aria-label="Kabupaten sumber data">
@@ -28,12 +28,12 @@
           <option value="<%= k.kabupaten %>" <%= saranKabupaten === k.kabupaten ? 'selected' : '' %>><%= k.kabupaten %></option>
           <% }); %>
         </select>
-        <button type="submit" form="form-saran" class="tombol">Isi dari data</button>
+        <button type="submit" form="form-saran" class="tombol">Isi saran</button>
       </div>
     </header>
     <% [
-      ['Permintaan', [['A1', 'Rendah'], ['A2', 'Sedang'], ['A3', 'Tinggi']], ['X', 'Saat ini']],
-      ['Persediaan', [['B1', 'Sedikit'], ['B2', 'Sedang'], ['B3', 'Banyak']], ['Y', 'Saat ini']],
+      ['Permintaan', [['A1', 'Rendah'], ['A2', 'Sedang'], ['A3', 'Tinggi']], ['X', 'Nilai bulanan']],
+      ['Persediaan', [['B1', 'Sedikit'], ['B2', 'Sedang'], ['B3', 'Banyak']], ['Y', 'Nilai bulanan']],
       ['Pasokan', [['C1', 'Sedikit'], ['C2', 'Sedang'], ['C3', 'Banyak']], null],
     ].forEach(function ([nama, batas, nilai]) { %>
     <fieldset>
@@ -59,7 +59,8 @@
       <ul>
         <li><b>Batas permintaan dan persediaan:</b> persentil 10, 50, dan 90 dari data bulanan.</li>
         <li><b>Batas pasokan:</b> rentang ramalan Holt's tahun berikutnya. Kalau ramalan tidak bisa dihitung, dipakai sebaran permintaan.</li>
-        <li><b>Permintaan dan persediaan saat ini:</b> bulan Desember pada tahun data terakhir.</li>
+        <li><b>Permintaan (X):</b> rata-rata ramalan permintaan bulanan tahun berikutnya dari Holt's; kalau ramalan tidak bisa dihitung, dipakai bulan Desember data terakhir.</li>
+        <li><b>Persediaan (Y):</b> bulan Desember pada tahun data terakhir.</li>
       </ul>
     </details>
   </form>

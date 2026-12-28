@@ -411,3 +411,5 @@ form.aksi::before, form.aksi::after { content: none; }
   .fuzzy fieldset { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .app-body .fuzzy legend { padding-top: 0; }
 }
+
+.catatan { margin-top: 16px; color: var(--teks-2); font-size: 13px; }

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hitungHolt, cariAlphaGamma } = require('../lib/holt');
+const { hitungHolt, cariAlphaGamma, validasiHoldout } = require('../lib/holt');
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
 
@@ -89,6 +89,34 @@ test('Holt\'s: menolak data yang punya bulan nol', () => {
   const values = [10, 0, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
   const res = hitungHolt([row(1, 'a', '2020', values)], 0.5, 0.5);
   assert.equal(res.errormonth, 'Bulan - februari Tahun 2020');
+});
+
+test('Holt\'s: validasi hold-out melatih tanpa tahun terakhir', () => {
+  const res = validasiHoldout(sleman, 0.2, 0.9);
+  assert.ok(res);
+  assert.equal(res.tahun, '2017');
+  assert.equal(res.tahunLatih, '2016');
+
+  const latih = hitungHolt([sleman[0]], 0.2, 0.9);
+  let total = 0;
+  MONTHS.forEach((m, i) => {
+    const aktual = sleman[1][m];
+    total += Math.abs((aktual - latih.tahunfore[i + 1]) / aktual);
+  });
+  assert.ok(Math.abs(res.mape - (total / 12) * 100) < 1e-9);
+});
+
+test('Holt\'s: validasi hold-out butuh minimal dua tahun data', () => {
+  assert.equal(validasiHoldout([sleman[0]], 0.2, 0.9), null);
+});
+
+test('Holt\'s: validasi hold-out data linear sempurna menghasilkan MAPE nol', () => {
+  const tahun1 = Array.from({ length: 12 }, (_, i) => 10 * (i + 1));
+  const tahun2 = Array.from({ length: 12 }, (_, i) => 10 * (i + 13));
+  const res = validasiHoldout([row(1, 'a', '2020', tahun1), row(2, 'a', '2021', tahun2)], 0.5, 0.5);
+  assert.ok(res);
+  assert.equal(res.tahun, '2021');
+  assert.ok(Math.abs(res.mape) < 1e-9);
 });
 
 test('Holt\'s: pencarian alpha/gamma terbaik memilih MAPE terkecil', () => {

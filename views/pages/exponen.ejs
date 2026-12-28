@@ -17,7 +17,11 @@
 <header class="judul">
   <div>
     <h2>Hasil peramalan semua kabupaten</h2>
-    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari otomatis untuk tiap kabupaten, dipilih yang MAPE-nya terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %></p>
+    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari otomatis untuk tiap kabupaten, dipilih yang MAPE-nya terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %>
+      <% if (daftar.some(function (r) { return r.validasi; })) { %>
+      Kolom <b>MAPE uji</b> adalah validasi hold-out: model dilatih tanpa tahun terakhir, lalu diramal dan dibandingkan dengan data aktual tahun itu.
+      <% } %>
+    </p>
   </div>
   <form action="?halaman=exponen&aksi=hitung" method="post" class="aksi">
     <input type="hidden" name="input_hitung" value="hitung">
@@ -45,6 +49,7 @@
           <th scope="col" class="angka">Alpha</th>
           <th scope="col" class="angka">Gamma</th>
           <th scope="col" class="angka">MAPE</th>
+          <th scope="col" class="angka">MAPE uji</th>
           <th scope="col" class="angka">Periode (n)</th>
           <th scope="col" class="angka">SSE</th>
           <th scope="col" class="angka">MSE</th>
@@ -57,6 +62,7 @@
           <td class="angka"><%= desimal(r.alpha) %></td>
           <td class="angka"><%= desimal(r.gamma) %></td>
           <td class="angka"><%= numberFormat(r.mape, 2) %>%</td>
+          <td class="angka"><%= r.validasi ? numberFormat(r.validasi.mape, 2) + '%' : '—' %></td>
           <td class="angka"><%= r.n %></td>
           <td class="angka"><%= numberFormat(r.sse, 2) %></td>
           <td class="angka"><%= numberFormat(r.mse, 2) %></td>
@@ -149,6 +155,7 @@
     </div>
   </section>
 </form>
+<p class="catatan">Metode Holt's memodelkan level dan tren bulanan (tanpa komponen musiman). MAPE utama dihitung dari data yang dipakai (in-sample); validasi out-of-sample ditampilkan setelah hasil muncul.</p>
 
 <% if (locals.alasan) { %>
 <section class="kotak alasan">
@@ -161,6 +168,9 @@
       <% }); %>
     </dl>
     <p><%= alasan.metode %></p>
+    <% if (alasan.validasi) { %>
+    <p>Uji out-of-sample: model dilatih hanya sampai <%= alasan.validasi.tahunLatih %>, lalu diramal untuk <%= alasan.validasi.tahun %> dan dibandingkan dengan data aktual → MAPE <%= numberFormat(alasan.validasi.mape, 2) %>%. Angka ini mengukur ramalan pada data yang belum pernah dilihat model.</p>
+    <% } %>
   </div>
   <div class="geser">
     <table class="hasil rapat">
@@ -197,6 +207,9 @@
   <div class="panjang"><dd><%= numberFormat(result.sse, 2) %></dd><dt>SSE</dt></div>
   <div class="panjang"><dd><%= numberFormat(result.mse, 2) %></dd><dt>MSE</dt></div>
 </dl>
+<% if (locals.validasi) { %>
+<p class="catatan">Validasi out-of-sample: model dilatih dengan data sampai <%= validasi.tahunLatih %>, lalu diramal untuk <%= validasi.tahun %> dan dibandingkan dengan data aktual → MAPE <%= numberFormat(validasi.mape, 2) %>%, MSE <%= numberFormat(validasi.mse, 2) %>.</p>
+<% } %>
 <div class="hasil-holt">
   <section class="kotak">
     <div class="kotak-head"><h2>Ramalan <%= kabupaten %> <%= Number(result.tahunterakhir) + 1 %></h2></div>

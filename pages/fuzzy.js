@@ -81,10 +81,19 @@ function saranDariData(kabupaten) {
   }
   const [C1, C2, C3] = ramalan.length ? tigaBatas(ramalan) : tigaBatas(permintaan);
 
+  const tahunTarget = Number(tahunAkhir) + 1;
+  const rataRamalan = ramalan.length
+    ? Math.round(ramalan.reduce((s, v) => s + v, 0) / ramalan.length)
+    : null;
+
   const terakhirP = rowsPasokan[rowsPasokan.length - 1];
   const terakhirB = rowsPersediaan[rowsPersediaan.length - 1];
-  const X = Number(terakhirP.des) || A2;
+  const X = rataRamalan ?? (Number(terakhirP.des) || A2);
   const Y = Number(terakhirB.des) || B2;
+
+  const pesan = ramalan.length
+    ? `Parameter diisi dari data ${kabupaten} ${tahunAwal}–${tahunAkhir} dan ramalan Holt's ${tahunTarget} (alpha ${best.alpha}, gamma ${best.gamma}): X = rata-rata ramalan permintaan bulanan ${tahunTarget}, Y = persediaan Desember ${tahunAkhir}, C = rentang ramalan bulanan, A/B = persentil 10/50/90 data bulanan.`
+    : `Parameter diisi dari data ${kabupaten} ${tahunAwal}–${tahunAkhir}. Klik Proses untuk menghitung pasokan.`;
 
   return {
     isian: {
@@ -93,7 +102,7 @@ function saranDariData(kabupaten) {
       C1: tulisAngka(C1), C2: tulisAngka(C2), C3: tulisAngka(C3),
       X: tulisAngka(X), Y: tulisAngka(Y),
     },
-    pesan: `Parameter diisi dari data ${kabupaten} ${tahunAwal}–${tahunAkhir}. Klik Proses untuk menghitung pasokan.`,
+    pesan,
   };
 }
 
