@@ -76,7 +76,7 @@ Hasil perhitungan Fuzzy bisa disimpan lewat tombol **Simpan hasil** di panel has
 - **Holt's** memodelkan level dan tren bulanan saja (tanpa komponen musiman). MAPE utama dihitung dari data yang dipakai (in-sample); aplikasi juga menampilkan **validasi hold-out** (model dilatih tanpa tahun terakhir lalu diuji pada tahun aktual itu).
 - Pencarian alpha/gamma terbaik bisa memakai kriteria **MAPE data (in-sample)** atau **MAPE uji (hold-out)** melalui pilihan "Cari berdasarkan" di form Holt's.
 - **Fuzzy Mamdani** adalah sistem aturan (implikasi min, agregasi max, defuzzifikasi centroid), bukan model statistik. Nilai batas bisa diisi manual (pakar) atau diambil lewat tombol **Isi saran**.
-- **Integrasi Holt's → Fuzzy**: tombol saran mengisi `X` dari rata-rata ramalan permintaan bulanan tahun berikutnya, `C1–C3` dari rentang ramalan, `A1–A3` dan `B1–B3` dari persentil 10/50/90 data bulanan, serta `Y` dari persediaan bulan Desember terakhir.
+- **Integrasi Holt's → Fuzzy**: tombol saran mengisi `X` dari rata-rata ramalan permintaan bulanan tahun berikutnya, `C1–C3` dari rentang ramalan, `A1–A3` dan `B1–B3` dari persentil 10/50/90 data bulanan, serta `Y` dari persediaan bulan Desember terakhir. Sumber ramalannya bisa **Hitung otomatis** (α/γ terbaik saat itu) atau salah satu **hasil tersimpan** di Hasil Double Exponensial.
 
 ## Struktur Project
 
