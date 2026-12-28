@@ -1,0 +1,18 @@
+{
+  "name": "hiswana-migas-fuzzy-mamdani",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SPK Fuzzy Mamdani & Holt's Double Exponential Smoothing - Hiswana Migas",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}
