@@ -1,0 +1,14 @@
+<%# Konfirmasi hapus. Butuh: notif, row, nama (teks data yang dihapus), kembali (URL). %>
+<%- include('notif', { notif }) %>
+<% if (row) { %>
+<form action="" method="post" class="kotak isi sempit">
+  <h2>Hapus data <%= nama %>?</h2>
+  <p>Data yang sudah dihapus tidak bisa dikembalikan.</p>
+  <div class="aksi">
+    <button type="submit" name="input_hapus" value="Ya" class="tombol bahaya">Hapus</button>
+    <a href="<%= kembali %>" class="tombol">Batal</a>
+  </div>
+</form>
+<% } else if (!notif) { %>
+<p class="kotak isi">Data tidak ditemukan.</p>
+<% } %>

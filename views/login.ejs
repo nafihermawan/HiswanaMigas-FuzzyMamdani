@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Hiswana Migas</title>
+  <link rel="icon" href="images/dua.png" type="image/png">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="masuk">
+  <section class="masuk-merek">
+    <p class="masuk-logo"><img src="images/dua.png" alt="">HISWANA MIGAS</p>
+    <div class="masuk-teks">
+      <p class="masuk-judul">Sistem Pendukung Keputusan</p>
+      <p>Fuzzy Mamdani dan Holt's Double Exponential Smoothing</p>
+    </div>
+    <p class="masuk-alamat"><b>Himpunan Wiraswasta Nasional Minyak dan Gas</b>Jl. Parangtritis Km.3,5, Perwita Regency Blok B1 &amp; 2, Yogyakarta 55187</p>
+  </section>
+  <main class="app-body">
+    <% const username = locals.username || ''; %>
+    <form action="/" method="post">
+      <div>
+        <h1>Masuk</h1>
+        <p>Gunakan akun admin Anda.</p>
+      </div>
+      <% if (error) { %>
+      <p class="notif gagal" role="alert"><%= error %></p>
+      <% } %>
+      <div>
+        <label for="input_username">Username</label>
+        <input type="text" name="input_username" id="input_username" value="<%= username %>" autocomplete="username" autocapitalize="none" spellcheck="false" required <%= username ? '' : 'autofocus' %>>
+      </div>
+      <div>
+        <label for="input_password">Password</label>
+        <div class="masuk-sandi">
+          <input type="password" name="input_password" id="input_password" autocomplete="current-password" required <%= username ? 'autofocus' : '' %>>
+          <button type="button" id="lihat-sandi" aria-controls="input_password" aria-label="Tampilkan password">Lihat</button>
+        </div>
+      </div>
+      <button name="input_submit" class="tombol utama">Masuk</button>
+    </form>
+  </main>
+  <script>
+    document.getElementById('lihat-sandi').addEventListener('click', function () {
+      var sandi = document.getElementById('input_password');
+      var tampil = sandi.type === 'password';
+      sandi.type = tampil ? 'text' : 'password';
+      this.textContent = tampil ? 'Tutup' : 'Lihat';
+      this.setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Tampilkan password');
+    });
+  </script>
+</body>
+</html>

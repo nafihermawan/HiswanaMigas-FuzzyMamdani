@@ -1,0 +1,240 @@
+const db = require('../lib/db');
+const { getAksi, numberFormat, round, yearOptions } = require('../lib/helpers');
+const { hitungHolt, cariAlphaGamma } = require('../lib/holt');
+
+const SEMUA = '__semua__';
+
+function ambilRows(kabupaten, awal, akhir) {
+  return db.prepare(
+    'SELECT * FROM pasokan WHERE tahun <= ? AND tahun >= ? AND nama_kab = ? ORDER BY tahun ASC'
+  ).all(akhir, awal, kabupaten);
+}
+
+function simpanHasil(record, awal, akhir) {
+  db.prepare(
+    `INSERT INTO hasil_eponensial
+      (kabupaten, tahun, tahunawal, tahunakhir, jan, feb, mar, apr, mei, jun, jul, agu, sep, okt, nov, des, sse, mse, alpha, gamma, mape)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    record.kabupaten,
+    Number(record.tahunterakhir) + 1,
+    Number(awal),
+    Number(akhir),
+    record.tahunfore[1], record.tahunfore[2], record.tahunfore[3], record.tahunfore[4],
+    record.tahunfore[5], record.tahunfore[6], record.tahunfore[7], record.tahunfore[8],
+    record.tahunfore[9], record.tahunfore[10], record.tahunfore[11], record.tahunfore[12],
+    Number(record.sse), Number(record.mse), record.alpha, record.gamma, Number(record.mape)
+  );
+}
+
+function hitungSatu(kabupaten, rows, alpha, gamma) {
+  const res = hitungHolt(rows, alpha, gamma);
+  return { kabupaten, alpha, gamma, ...res };
+}
+
+function exponen(req, res, render) {
+  const aksi = getAksi(req);
+  const b = req.body || {};
+
+  if (aksi === 'hitung') {
+    const awal = String(b.input_mulai ?? '').trim();
+    const akhir = String(b.input_akhir ?? '').trim();
+    const kabupaten = String(b.input_kabupaten ?? '').trim();
+    const alphaRaw = String(b.input_alpha ?? '').trim().replace(',', '.');
+    const gammaRaw = String(b.input_gamma ?? '').trim().replace(',', '.');
+    const alpha = Number(alphaRaw);
+    const gamma = Number(gammaRaw);
+    const isCari = Boolean(b.input_cari);
+
+    if (!b.input_hitung && !isCari) {
+      return res.redirect('/?halaman=exponen');
+    }
+
+    if (!/^\d{4}$/.test(awal) || !/^\d{4}$/.test(akhir)) {
+      return render('exponen', { aksi, mode: 'message', message: 'Tahun awal dan tahun akhir tidak valid' });
+    }
+
+    if (Number(awal) > Number(akhir)) {
+      return render('exponen', { aksi, mode: 'message', message: 'Tahun awal tidak boleh lebih besar dari tahun akhir' });
+    }
+
+    if (!isCari && (alphaRaw === '' || gammaRaw === '' || !Number.isFinite(alpha) || !Number.isFinite(gamma)
+      || alpha < 0 || alpha > 1 || gamma < 0 || gamma > 1)) {
+      return render('exponen', { aksi, mode: 'message', message: 'Cek kembali nilai Alpha dan Gamma (harus angka 0 sampai 1)' });
+    }
+
+    const kab = db.prepare('SELECT * FROM kab').all();
+
+    if (kabupaten === SEMUA) {
+      const daftar = [];
+      const dilewati = [];
+      for (const k of kab) {
+        const rows = ambilRows(k.kabupaten, awal, akhir);
+        if (!rows.length) {
+          dilewati.push(`${k.kabupaten} (data tidak ditemukan)`);
+          continue;
+        }
+        const probe = hitungHolt(rows, 0.5, 0.5);
+        if (probe.errormonth) {
+          dilewati.push(`${k.kabupaten} (${probe.errormonth})`);
+          continue;
+        }
+        let pAlpha = alpha;
+        let pGamma = gamma;
+        if (isCari) {
+          const best = cariAlphaGamma(rows);
+          if (!best) {
+            dilewati.push(`${k.kabupaten} (alpha/gamma tidak ditemukan)`);
+            continue;
+          }
+          pAlpha = best.alpha;
+          pGamma = best.gamma;
+        }
+        daftar.push(hitungSatu(k.kabupaten, rows, pAlpha, pGamma));
+      }
+
+      if (!daftar.length) {
+        return render('exponen', { aksi, mode: 'message', message: 'Data tidak ditemukan untuk semua kabupaten pada rentang tahun tersebut' });
+      }
+
+      let notif = null;
+      if (b.input_save) {
+        let tersimpan = 0;
+        try {
+          for (const r of daftar) {
+            simpanHasil(r, awal, akhir);
+            tersimpan++;
+          }
+          notif = `Semua hasil perhitungan berhasil disimpan (${tersimpan} kabupaten)`;
+        } catch (err) {
+          notif = `Hasil perhitungan gagal disimpan (${tersimpan} kabupaten tersimpan)`;
+        }
+      }
+
+      return render('exponen', {
+        aksi,
+        mode: 'result-all',
+        daftar,
+        dilewati,
+        kab,
+        years: yearOptions(db),
+        awal,
+        akhir,
+        kabupaten,
+        alphaRaw,
+        gammaRaw,
+        isCari,
+        notif,
+        round,
+      });
+    }
+
+    const rows = ambilRows(kabupaten, awal, akhir);
+    if (!rows.length) {
+      return render('exponen', { aksi, mode: 'message', message: 'Data tidak ditemukan dalam database' });
+    }
+
+    const probe = hitungHolt(rows, 0.5, 0.5);
+    if (probe.errormonth) {
+      return render('exponen', { aksi, mode: 'message', message: 'Telah terjadi error pada ' + probe.errormonth });
+    }
+
+    if (isCari) {
+      const best = cariAlphaGamma(rows);
+      if (!best) {
+        return render('exponen', { aksi, mode: 'message', message: 'Tidak menemukan kombinasi alpha dan gamma yang valid' });
+      }
+
+      const totalBulan = rows.length * 12;
+      const pembanding = [];
+      const tambahPembanding = (label, a, g) => {
+        if (pembanding.some((p) => p.alpha === a && p.gamma === g)) return;
+        const r = hitungHolt(rows, a, g);
+        if (r.errormonth) return;
+        pembanding.push({ label, alpha: a, gamma: g, mape: r.mape, dipilih: a === best.alpha && g === best.gamma });
+      };
+      tambahPembanding('Terpilih', best.alpha, best.gamma);
+      tambahPembanding('Umum: 0,2 / 0,2', 0.2, 0.2);
+      tambahPembanding('Umum: 0,5 / 0,5', 0.5, 0.5);
+      tambahPembanding('Umum: 0,1 / 0,1', 0.1, 0.1);
+      tambahPembanding('Alpha digeser -0,1', Number(Math.max(0, best.alpha - 0.1).toFixed(2)), best.gamma);
+      tambahPembanding('Alpha digeser +0,1', Number(Math.min(1, best.alpha + 0.1).toFixed(2)), best.gamma);
+      tambahPembanding('Gamma digeser -0,1', best.alpha, Number(Math.max(0, best.gamma - 0.1).toFixed(2)));
+      tambahPembanding('Gamma digeser +0,1', best.alpha, Number(Math.min(1, best.gamma + 0.1).toFixed(2)));
+
+      const artiAlpha = best.alpha < 0.3 ? 'Kecil: level dihaluskan dan mengikuti rata-rata beberapa bulan terakhir.'
+        : best.alpha < 0.5 ? 'Sedang: level cukup cepat mengikuti perubahan data.'
+        : 'Besar: level sangat responsif terhadap data bulan terakhir.';
+      const artiGamma = best.gamma < 0.15 ? 'Kecil: tren sangat halus, sehingga naik-turun bulanan tidak dianggap tren.'
+        : best.gamma < 0.35 ? 'Sedang: tren mengikuti perubahan secara bertahap.'
+        : 'Besar: tren cepat berubah mengikuti bulan-bulan terakhir.';
+
+      const alasan = {
+        kriteria: `Kombinasi ini dipilih karena MAPE-nya terkecil, yaitu ${numberFormat(best.mape, 2)}%. MAPE adalah rata-rata persentase selisih ramalan terhadap data aktual.`,
+        nilai: [
+          { nama: 'Alpha', nilai: best.alpha, arti: artiAlpha },
+          { nama: 'Gamma', nilai: best.gamma, arti: artiGamma },
+        ],
+        metode: `Sistem menguji kombinasi Alpha dan Gamma dari 0 sampai 1 (langkah 0,05), lalu memperhalus di sekitar nilai terbaik (langkah 0,01). Data ${awal}–${akhir} berisi ${totalBulan} bulan, dan ${totalBulan - 1} ramalan dinilai.`,
+        pembanding,
+      };
+
+      return render('exponen', {
+        aksi,
+        mode: 'form',
+        kab,
+        years: yearOptions(db),
+        awal,
+        akhir,
+        kabupaten,
+        alphaRaw: String(best.alpha),
+        gammaRaw: String(best.gamma),
+        alasan,
+        notif: 'Alpha dan Gamma terbaik sudah diisi. Klik Proses untuk melihat hasil peramalan.',
+      });
+    }
+
+    const result = hitungSatu(kabupaten, rows, alpha, gamma);
+    const { array, n, sse, mse, mape, tahunfore, tahunterakhir } = result;
+    let notif = null;
+
+    if (b.input_save) {
+      try {
+        simpanHasil(result, awal, akhir);
+        notif = 'Hasil perhitungan berhasil disimpan';
+      } catch (err) {
+        notif = 'Hasil perhitungan gagal disimpan';
+      }
+    }
+
+    return render('exponen', {
+      aksi,
+      mode: 'result',
+      result: { array, n, sse, mse, mape, tahunfore, tahunterakhir },
+      kab,
+      years: yearOptions(db),
+      awal,
+      akhir,
+      kabupaten,
+      alphaRaw,
+      gammaRaw,
+      notif,
+      round,
+    });
+  }
+
+  const kab = db.prepare('SELECT * FROM kab').all();
+  return render('exponen', {
+    aksi,
+    mode: 'form',
+    kab,
+    years: yearOptions(db),
+    awal: req.query.input_awal || '',
+    akhir: req.query.input_akhir || '',
+    kabupaten: req.query.Kabupaten || '',
+    alphaRaw: req.query.alpha || '',
+    gammaRaw: req.query.gamma || '',
+  });
+}
+
+module.exports = exponen;

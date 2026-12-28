@@ -1,0 +1,85 @@
+<div class="beranda">
+  <header class="judul">
+    <div>
+      <h1>Sistem Pendukung Keputusan</h1>
+      <p>Fuzzy Mamdani dan Holt's Double Exponential Smoothing</p>
+    </div>
+    <div class="aksi">
+      <a class="tombol" href="?halaman=perhitungan&tab=fuzzy">Hitung Fuzzy Mamdani</a>
+      <a class="tombol utama" href="?halaman=perhitungan&tab=exponen">Hitung peramalan Holt's</a>
+    </div>
+  </header>
+
+  <nav class="kotak ringkas" aria-label="Ringkasan data">
+    <a href="?halaman=kabupaten"><b><%= counts.kab %></b><span>Data Kabupaten</span><em>Kelola</em></a>
+    <a href="?halaman=pasokan"><b><%= counts.pasokan %></b><span>Data Permintaan</span><em>Kelola</em></a>
+    <a href="?halaman=persediaan"><b><%= counts.persediaan %></b><span>Data Persediaan</span><em>Kelola</em></a>
+    <a href="?halaman=hasilexponen"><b><%= counts.hasil %></b><span>Hasil Peramalan</span><em>Lihat</em></a>
+  </nav>
+
+  <div class="beranda-grid">
+    <section class="kotak">
+      <div class="kotak-head">
+        <h2>Permintaan per bulan</h2>
+        <% if (tren.years.length) { %>
+        <select id="tren-kab" aria-label="Pilih kabupaten">
+          <% tren.groups.forEach(function (g, i) { %>
+          <option value="<%= i %>"><%= g.nama %></option>
+          <% }); %>
+        </select>
+        <% } %>
+      </div>
+      <% if (tren.years.length) { %>
+      <div class="grafik" id="tren">
+        <div class="legenda"></div>
+        <svg tabindex="0" role="img" aria-label="Grafik garis permintaan per bulan. Gunakan panah kiri dan kanan untuk membaca nilainya."></svg>
+        <div class="tip" hidden></div>
+      </div>
+      <details class="rincian">
+        <summary>Lihat angka dalam tabel</summary>
+        <div class="geser"><table id="tren-tabel"></table></div>
+      </details>
+      <script type="application/json" id="tren-data"><%- JSON.stringify(tren).replace(/</g, '\\u003c') %></script>
+      <% } else { %>
+      <p class="kosong">Belum ada data permintaan. <a href="?halaman=pasokan&aksi=tambah">Input data permintaan</a></p>
+      <% } %>
+    </section>
+
+    <section class="kotak">
+      <div class="kotak-head">
+        <h2>Hasil peramalan terakhir</h2>
+        <a href="?halaman=hasilexponen">Lihat semua</a>
+      </div>
+      <% if (latest.length) { %>
+      <div class="geser">
+        <table class="hasil">
+          <thead>
+            <tr>
+              <th scope="col">Kabupaten</th>
+              <th scope="col">Tahun</th>
+              <th scope="col" class="angka">Alpha</th>
+              <th scope="col" class="angka">Gamma</th>
+              <th scope="col" class="angka">MAPE</th>
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% latest.forEach(function (d) { %>
+            <tr>
+              <td><%= d.kabupaten %></td>
+              <td><%= d.tahun %></td>
+              <td class="angka"><%= d.alpha %></td>
+              <td class="angka"><%= d.gamma %></td>
+              <td class="angka"><%= Math.ceil(Number(d.mape)) %>%</td>
+              <td><a href="?halaman=grafikhasil&tahun=<%= encodeURIComponent(d.tahunakhir) %>&kab=<%= encodeURIComponent(d.kabupaten) %>" aria-label="Grafik <%= d.kabupaten %> <%= d.tahun %>">Grafik</a></td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <p class="kosong">Belum ada hasil peramalan tersimpan. <a href="?halaman=perhitungan&tab=exponen">Hitung peramalan</a></p>
+      <% } %>
+    </section>
+  </div>
+</div>

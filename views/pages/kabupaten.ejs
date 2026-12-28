@@ -1,0 +1,59 @@
+<% const data = locals.row; %>
+<header class="judul">
+  <h1><%= { tambah: 'Input Data Kabupaten', ubah: 'Ubah Data Kabupaten', hapus: 'Hapus Data Kabupaten' }[mode] || 'Data Kabupaten' %></h1>
+  <div class="aksi">
+    <% if (mode === 'list') { %>
+    <a href="?halaman=kabupaten&aksi=tambah" class="tombol utama">Input Data Kabupaten</a>
+    <% } else { %>
+    <a href="?halaman=kabupaten" class="tombol">Kembali ke tabel data</a>
+    <% } %>
+  </div>
+</header>
+
+<% if (mode === 'hapus') { %>
+<%- include('../partials/hapus', { notif, row: data, nama: data ? data.kabupaten : '', kembali: '?halaman=kabupaten' }) %>
+<% } else if (mode === 'list') { %>
+<%- include('../partials/notif', { notif }) %>
+<section class="kotak sempit geser">
+  <table class="hasil">
+    <thead>
+      <tr>
+        <th scope="col">Kabupaten</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% all.forEach(function (d) { %>
+      <tr>
+        <td><%= d.kabupaten %></td>
+        <td>
+          <%- include('../partials/menu-aksi', {
+            id: d.id_kabupaten,
+            nama: d.kabupaten,
+            aksi: [
+              { label: 'Ubah', href: '?halaman=kabupaten&aksi=ubah&id=' + d.id_kabupaten },
+              { label: 'Hapus', href: '?halaman=kabupaten&aksi=hapus&id=' + d.id_kabupaten, merah: true },
+            ],
+          }) %>
+        </td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</section>
+<% } else { %>
+<%- include('../partials/notif', { notif }) %>
+<% if (mode === 'tambah' || data) { %>
+<form action="" method="post" class="kotak isi sempit" autocomplete="off">
+  <div>
+    <label for="input_nama">Nama kabupaten</label>
+    <input type="text" name="input_nama" id="input_nama" value="<%= data ? data.kabupaten : inputNama %>">
+  </div>
+  <div class="aksi">
+    <button type="submit" name="<%= mode === 'tambah' ? 'input_tambah' : 'input_ubah' %>" value="SIMPAN" class="tombol utama">Simpan</button>
+  </div>
+</form>
+<% } else { %>
+<p class="kotak isi">Data tidak ditemukan.</p>
+<% } %>
+<% } %>

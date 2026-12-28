@@ -1,0 +1,36 @@
+<%# Isian form data bulanan. Butuh: bulan, kab, years, kabupaten, tahunData, namaTahun, nilai(m), awalan (untuk id unik). %>
+<%
+const kabDipilih = String(kabupaten).toLowerCase();
+const tahunDipilih = String(tahunData);
+const tahun = years.map(String);
+if (tahunDipilih && !tahun.includes(tahunDipilih)) tahun.push(tahunDipilih);
+%>
+<div class="kolom">
+  <div>
+    <label for="<%= awalan %>input_nama">Kabupaten</label>
+    <select name="input_nama" id="<%= awalan %>input_nama" autofocus>
+      <% kab.forEach(function (kb) { %>
+      <option value="<%= kb.kabupaten %>" <%= kb.kabupaten.toLowerCase() === kabDipilih ? 'selected' : '' %>><%= kb.kabupaten %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label for="<%= awalan %>input_tahun">Tahun</label>
+    <select name="<%= namaTahun %>" id="<%= awalan %>input_tahun">
+      <% tahun.forEach(function (t) { %>
+      <option value="<%= t %>" <%= t === tahunDipilih ? 'selected' : '' %>><%= t %></option>
+      <% }); %>
+    </select>
+  </div>
+</div>
+<fieldset>
+  <legend>Jumlah per bulan</legend>
+  <div class="kolom">
+    <% bulan.forEach(function (m) { %>
+    <div>
+      <label for="<%= awalan + m[2] %>"><%= m[0] %></label>
+      <input type="text" inputmode="numeric" name="<%= m[2] %>" id="<%= awalan + m[2] %>" value="<%= nilai(m) %>">
+    </div>
+    <% }); %>
+  </div>
+</fieldset>

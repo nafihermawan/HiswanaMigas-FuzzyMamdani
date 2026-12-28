@@ -1,0 +1,17 @@
+<%# Modal form data bulanan. Butuh: id, judul, aksiForm, url, buka, tombol (nama tombol simpan), notif, dan isi untuk isian-bulanan. %>
+<dialog class="modal-data" id="<%= id %>" aria-labelledby="<%= id %>-judul" data-url-tutup="<%= url %>" <%= buka ? 'data-langsung-buka' : '' %>>
+  <form action="<%= aksiForm %>" method="post" autocomplete="off">
+    <header>
+      <h2 id="<%= id %>-judul"><%= judul %></h2>
+      <button type="button" class="tutup" data-tutup-modal aria-label="Tutup">&times;</button>
+    </header>
+    <div class="modal-isi">
+      <%- include('notif', { notif: buka ? notif : null }) %>
+      <%- include('isian-bulanan', { ...isi, awalan: id + '-' }) %>
+    </div>
+    <footer class="aksi">
+      <button type="button" class="tombol" data-tutup-modal>Batal</button>
+      <button type="submit" name="<%= tombol %>" value="SIMPAN" class="tombol utama">Simpan</button>
+    </footer>
+  </form>
+</dialog>

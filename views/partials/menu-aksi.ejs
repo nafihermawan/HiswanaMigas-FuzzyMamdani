@@ -1,0 +1,8 @@
+<%# Menu titik tiga per baris. Butuh: id, nama (untuk pembaca layar), aksi (daftar { label, href, merah, modal, isi }).
+    Kalau modal diisi, tautan membuka modal itu dengan nilai form dari isi. %>
+<button type="button" class="titik-tiga" popovertarget="aksi-<%= id %>" aria-label="Aksi untuk <%= nama %>"><i class="fa fa-ellipsis-v" aria-hidden="true"></i></button>
+<div class="menu-aksi" id="aksi-<%= id %>" popover>
+  <% aksi.forEach(function (a) { %>
+  <a href="<%= a.href %>" class="<%= a.merah ? 'merah' : '' %>"<% if (a.modal) { %> data-buka-modal="<%= a.modal %>" data-isi="<%= JSON.stringify(a.isi) %>"<% } %>><%= a.label %></a>
+  <% }); %>
+</div>

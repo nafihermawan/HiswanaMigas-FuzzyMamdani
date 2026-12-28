@@ -1,0 +1,218 @@
+<%
+  // Alpha dan gamma ditampilkan dengan koma, sama seperti angka lain.
+  const desimal = (v) => String(v).replace('.', ',');
+%>
+<% if (mode === 'message') { %>
+<p class="notif gagal" role="status"><%= message %></p>
+<a href="?halaman=exponen" class="tombol">Kembali ke input parameter</a>
+<% } else if (mode === 'result-all') { %>
+<%
+  const NAMA = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const tahunRamalan = [...new Set(daftar.map((r) => Number(r.tahunterakhir) + 1))];
+%>
+<%- include('../partials/notif', { notif: locals.notif }) %>
+<% if (dilewati.length) { %>
+<p class="notif gagal" role="status">Dilewati: <%= dilewati.join(', ') %></p>
+<% } %>
+<header class="judul">
+  <div>
+    <h2>Hasil peramalan semua kabupaten</h2>
+    <p>Data <%= awal %>–<%= akhir %>. <%= isCari ? 'Alpha dan Gamma dicari otomatis untuk tiap kabupaten, dipilih yang MAPE-nya terkecil.' : 'Alpha ' + desimal(alphaRaw) + ' dan Gamma ' + desimal(gammaRaw) + ' untuk semua kabupaten.' %></p>
+  </div>
+  <form action="?halaman=exponen&aksi=hitung" method="post" class="aksi">
+    <input type="hidden" name="input_hitung" value="hitung">
+    <input type="hidden" name="input_mulai" value="<%= awal %>">
+    <input type="hidden" name="input_akhir" value="<%= akhir %>">
+    <input type="hidden" name="input_kabupaten" value="<%= kabupaten %>">
+    <% if (isCari) { %>
+    <input type="hidden" name="input_cari" value="cari">
+    <% } else { %>
+    <input type="hidden" name="input_alpha" value="<%= alphaRaw %>">
+    <input type="hidden" name="input_gamma" value="<%= gammaRaw %>">
+    <% } %>
+    <a href="?halaman=exponen" class="tombol">Ubah parameter</a>
+    <button type="submit" name="input_save" value="SIMPAN HASIL" class="tombol utama">Simpan semua hasil</button>
+  </form>
+</header>
+
+<section class="kotak">
+  <div class="kotak-head"><h2>Parameter dan tingkat kesalahan</h2></div>
+  <div class="geser">
+    <table class="hasil rapat">
+      <thead>
+        <tr>
+          <th scope="col">Kabupaten</th>
+          <th scope="col" class="angka">Alpha</th>
+          <th scope="col" class="angka">Gamma</th>
+          <th scope="col" class="angka">MAPE</th>
+          <th scope="col" class="angka">Periode (n)</th>
+          <th scope="col" class="angka">SSE</th>
+          <th scope="col" class="angka">MSE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% daftar.forEach(function (r) { %>
+        <tr>
+          <td><%= r.kabupaten %></td>
+          <td class="angka"><%= desimal(r.alpha) %></td>
+          <td class="angka"><%= desimal(r.gamma) %></td>
+          <td class="angka"><%= numberFormat(r.mape, 2) %>%</td>
+          <td class="angka"><%= r.n %></td>
+          <td class="angka"><%= numberFormat(r.sse, 2) %></td>
+          <td class="angka"><%= numberFormat(r.mse, 2) %></td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="kotak">
+  <div class="kotak-head"><h2>Ramalan permintaan<%= tahunRamalan.length === 1 ? ' ' + tahunRamalan[0] : '' %></h2></div>
+  <div class="geser">
+    <table class="hasil rapat">
+      <thead>
+        <tr>
+          <th scope="col">Bulan</th>
+          <% daftar.forEach(function (r) { %>
+          <th scope="col" class="angka"><%= r.kabupaten %><%= tahunRamalan.length > 1 ? ' ' + (Number(r.tahunterakhir) + 1) : '' %></th>
+          <% }); %>
+        </tr>
+      </thead>
+      <tbody>
+        <% NAMA.forEach(function (nama, i) { %>
+        <tr>
+          <td><%= nama %></td>
+          <% daftar.forEach(function (r) { %>
+          <td class="angka"><%= numberFormat(r.tahunfore[i + 1], 2) %></td>
+          <% }); %>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="kotak lipat">
+  <div class="kotak-head"><h2>Perhitungan per bulan</h2></div>
+  <% daftar.forEach(function (r) { %>
+  <details>
+    <summary><%= r.kabupaten %></summary>
+    <%- include('../partials/rincian-holt', { array: r.array, numberFormat }) %>
+  </details>
+  <% }); %>
+</section>
+<% } else {
+  const adaHasil = mode === 'result';
+  const tahun = years;
+%>
+<%- include('../partials/notif', { notif: locals.notif }) %>
+<form action="?halaman=exponen&aksi=hitung" method="post" autocomplete="off">
+  <input type="hidden" name="input_hitung" value="hitung">
+  <section class="kotak isi">
+    <h2>Parameter peramalan</h2>
+    <div class="kolom lima">
+      <div>
+        <label for="input_kabupaten">Kabupaten</label>
+        <select name="input_kabupaten" id="input_kabupaten">
+          <% kab.forEach(function (kb) { %>
+          <option value="<%= kb.kabupaten %>" <%= String(kb.kabupaten) === String(kabupaten) ? 'selected' : '' %>><%= kb.kabupaten %></option>
+          <% }); %>
+          <option value="__semua__" <%= kabupaten === '__semua__' ? 'selected' : '' %>>Semua kabupaten</option>
+        </select>
+      </div>
+      <% [['input_mulai', 'Tahun awal', awal], ['input_akhir', 'Tahun akhir', akhir]].forEach(function (f) { %>
+      <div>
+        <label for="<%= f[0] %>"><%= f[1] %></label>
+        <select name="<%= f[0] %>" id="<%= f[0] %>">
+          <% tahun.forEach(function (i) { %>
+          <option value="<%= i %>" <%= String(i) === String(f[2]) ? 'selected' : '' %>><%= i %></option>
+          <% }); %>
+        </select>
+      </div>
+      <% }); %>
+      <div>
+        <label for="input_alpha">Alpha (0 sampai 1)</label>
+        <input type="text" inputmode="decimal" name="input_alpha" id="input_alpha" value="<%= desimal(alphaRaw) %>">
+      </div>
+      <div>
+        <label for="input_gamma">Gamma (0 sampai 1)</label>
+        <input type="text" inputmode="decimal" name="input_gamma" id="input_gamma" value="<%= desimal(gammaRaw) %>">
+      </div>
+    </div>
+    <div class="aksi">
+      <button type="submit" class="tombol <%= adaHasil ? '' : 'utama' %>"><%= adaHasil ? 'Hitung ulang' : 'Proses' %></button>
+      <button type="submit" name="input_cari" value="cari" class="tombol">Cari alpha &amp; gamma terbaik</button>
+      <% if (adaHasil) { %>
+      <button type="submit" name="input_save" value="SIMPAN HASIL" class="tombol utama">Simpan hasil</button>
+      <% } %>
+    </div>
+  </section>
+</form>
+
+<% if (locals.alasan) { %>
+<section class="kotak alasan">
+  <div class="isi">
+    <h2>Alasan pemilihan Alpha &amp; Gamma</h2>
+    <p><%= alasan.kriteria %></p>
+    <dl>
+      <% alasan.nilai.forEach(function (v) { %>
+      <div><dt><%= v.nama %></dt><dd><b><%= desimal(v.nilai) %></b><%= v.arti %></dd></div>
+      <% }); %>
+    </dl>
+    <p><%= alasan.metode %></p>
+  </div>
+  <div class="geser">
+    <table class="hasil rapat">
+      <caption>Perbandingan dengan nilai lain</caption>
+      <thead>
+        <tr>
+          <th scope="col">Pilihan</th>
+          <th scope="col" class="angka">Alpha</th>
+          <th scope="col" class="angka">Gamma</th>
+          <th scope="col" class="angka">MAPE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% alasan.pembanding.forEach(function (p) { %>
+        <tr class="<%= p.dipilih ? 'ramalan' : '' %>">
+          <td><%= p.label %></td>
+          <td class="angka"><%= desimal(p.alpha) %></td>
+          <td class="angka"><%= desimal(p.gamma) %></td>
+          <td class="angka"><%= numberFormat(p.mape, 2) %>%</td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+
+<% if (adaHasil) {
+  const NAMA = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+%>
+<dl class="kotak ringkas">
+  <div><dd><%= numberFormat(result.mape, 2) %>%</dd><dt>MAPE</dt></div>
+  <div><dd><%= result.n %></dd><dt>Jumlah periode (n)</dt></div>
+  <div class="panjang"><dd><%= numberFormat(result.sse, 2) %></dd><dt>SSE</dt></div>
+  <div class="panjang"><dd><%= numberFormat(result.mse, 2) %></dd><dt>MSE</dt></div>
+</dl>
+<div class="hasil-holt">
+  <section class="kotak">
+    <div class="kotak-head"><h2>Ramalan <%= kabupaten %> <%= Number(result.tahunterakhir) + 1 %></h2></div>
+    <table class="hasil rapat">
+      <thead><tr><th scope="col">Bulan</th><th scope="col" class="angka">Permintaan</th></tr></thead>
+      <tbody>
+        <% NAMA.forEach(function (nama, i) { %>
+        <tr><td><%= nama %></td><td class="angka"><%= numberFormat(result.tahunfore[i + 1], 2) %></td></tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+  <section class="kotak">
+    <div class="kotak-head"><h2>Perhitungan per bulan</h2></div>
+    <%- include('../partials/rincian-holt', { array: result.array, numberFormat }) %>
+  </section>
+</div>
+<% } %>
+<% } %>

@@ -1,0 +1,98 @@
+<%
+  const salah = galat ? galat.salah : [];
+  const derajat = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 });
+  const adaZ = hasil && hasil.z !== null && !Number.isNaN(hasil.z);
+%>
+<% if (galat) { %>
+<p class="notif gagal" role="alert"><%= galat.pesan %></p>
+<% } %>
+
+<% if (saran) { %>
+<p class="notif sukses" role="status"><%= saran.pesan %></p>
+<% } %>
+
+<%# Form saran terpisah dari form hitung. Kolomnya ada di kepala kartu lewat atribut form. %>
+<form method="post" action="?halaman=fuzzy&aksi=saran" id="form-saran"></form>
+
+<div class="fuzzy">
+  <form method="post" action="?halaman=fuzzy&aksi=hitung" autocomplete="off" class="kotak isi">
+    <input type="hidden" name="saran_kabupaten" value="<%= saranKabupaten %>">
+    <header class="fuzzy-kepala">
+      <div>
+        <h2>Parameter</h2>
+        <p>Isi batas dari kecil ke besar, atau ambil dari data kabupaten.</p>
+      </div>
+      <div class="saran">
+        <select form="form-saran" name="saran_kabupaten" aria-label="Kabupaten sumber data">
+          <% kab.forEach(function (k) { %>
+          <option value="<%= k.kabupaten %>" <%= saranKabupaten === k.kabupaten ? 'selected' : '' %>><%= k.kabupaten %></option>
+          <% }); %>
+        </select>
+        <button type="submit" form="form-saran" class="tombol">Isi dari data</button>
+      </div>
+    </header>
+    <% [
+      ['Permintaan', [['A1', 'Rendah'], ['A2', 'Sedang'], ['A3', 'Tinggi']], ['X', 'Saat ini']],
+      ['Persediaan', [['B1', 'Sedikit'], ['B2', 'Sedang'], ['B3', 'Banyak']], ['Y', 'Saat ini']],
+      ['Pasokan', [['C1', 'Sedikit'], ['C2', 'Sedang'], ['C3', 'Banyak']], null],
+    ].forEach(function ([nama, batas, nilai]) { %>
+    <fieldset>
+      <legend><%= nama %></legend>
+      <div class="kolom">
+        <% [...batas, nilai].filter(Boolean).forEach(function ([id, label]) { %>
+        <div class="<%= nilai && id === nilai[0] ? 'nilai' : '' %>">
+          <label for="<%= id %>"><%= label %></label>
+          <input type="text" inputmode="decimal" name="<%= id %>" id="<%= id %>" value="<%= isian[id] %>" required <%- salah.includes(id) ? 'aria-invalid="true"' : '' %>>
+        </div>
+        <% }); %>
+      </div>
+    </fieldset>
+    <% }); %>
+    <div class="aksi">
+      <button type="submit" name="input_hitung" value="Proses" class="tombol utama"><%= hasil ? 'Hitung ulang' : 'Proses' %></button>
+      <% if (hasil || galat || saran) { %>
+      <a href="?halaman=fuzzy" class="tombol">Kosongkan</a>
+      <% } %>
+    </div>
+    <details class="aturan">
+      <summary>Cara angka diambil dari data</summary>
+      <ul>
+        <li><b>Batas permintaan dan persediaan:</b> persentil 10, 50, dan 90 dari data bulanan.</li>
+        <li><b>Batas pasokan:</b> rentang ramalan Holt's tahun berikutnya. Kalau ramalan tidak bisa dihitung, dipakai sebaran permintaan.</li>
+        <li><b>Permintaan dan persediaan saat ini:</b> bulan Desember pada tahun data terakhir.</li>
+      </ul>
+    </details>
+  </form>
+
+  <section class="kotak isi fuzzy-hasil <%= hasil ? 'ada' : '' %>">
+    <h2>Jumlah pasokan</h2>
+    <% if (!hasil) { %>
+    <p>Hasilnya tampil di sini setelah Anda mengisi parameter dan klik Proses.</p>
+    <% } else if (!adaZ) { %>
+    <p class="notif gagal">Jumlah pasokan tidak bisa dihitung dari angka ini. Periksa kembali parameternya.</p>
+    <% } else { %>
+    <p class="besar"><%= numberFormat(Math.ceil(hasil.z)) %></p>
+    <p>Untuk permintaan <%= isian.X %> dan persediaan <%= isian.Y %> (dibulatkan ke atas).</p>
+    <% [
+      ['Derajat keanggotaan permintaan', [['Rendah', hasil.permrendah], ['Sedang', hasil.permsedang], ['Tinggi', hasil.permtinggi]]],
+      ['Derajat keanggotaan persediaan', [['Sedikit', hasil.persrendah], ['Sedang', hasil.perssedang], ['Banyak', hasil.perstinggi]]],
+    ].forEach(function ([judul, daftar]) { %>
+    <h3><%= judul %></h3>
+    <dl class="derajat">
+      <% daftar.forEach(function ([nama, n]) { %>
+      <div><dt><%= nama %></dt><dd><i style="--n: <%= Number(n) %>" aria-hidden="true"></i><b><%= derajat(n) %></b></dd></div>
+      <% }); %>
+    </dl>
+    <% }); %>
+    <details class="aturan">
+      <summary>Aturan fuzzy yang aktif</summary>
+      <ul class="aktif">
+        <% hasil.aturan.filter(function (r) { return r.nilai > 0; }).forEach(function (r) { %>
+        <li><span><%= r.teks %></span><b><%= derajat(r.nilai) %></b></li>
+        <% }); %>
+      </ul>
+      <p>Kekuatan aturan memakai nilai minimum, gabungannya memakai maksimum, dan hasil akhirnya centroid.</p>
+    </details>
+    <% } %>
+  </section>
+</div>

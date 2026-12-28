@@ -1,0 +1,84 @@
+<%
+const data = locals.row;
+const bulan = [
+  ['Januari', 'jan'], ['Februari', 'feb'], ['Maret', 'mar'], ['April', 'apr'],
+  ['Mei', 'mei'], ['Juni', 'jun'], ['Juli', 'jul'], ['Agustus', 'agu'],
+  ['September', 'sep'], ['Oktober', 'okt'], ['November', 'nov'], ['Desember', 'des'],
+];
+const dasar = (d) => (d.tahunawal === d.tahunakhir ? d.tahunawal : d.tahunawal + '\u2013' + d.tahunakhir);
+%>
+<header class="judul">
+  <h1><%= mode === 'hapus' ? 'Hapus Hasil Peramalan' : 'Hasil Double Exponensial' %></h1>
+  <div class="aksi">
+    <% if (mode === 'hapus') { %>
+    <a href="?halaman=hasilexponen" class="tombol">Kembali ke tabel data</a>
+    <% } else { %>
+    <a href="?halaman=perhitungan&tab=exponen" class="tombol utama">Hitung peramalan Holt's</a>
+    <% } %>
+  </div>
+</header>
+
+<% if (mode === 'hapus') { %>
+<%- include('../partials/hapus', { notif, row: data, nama: data ? 'peramalan ' + data.kabupaten + ' tahun ' + data.tahun + ' (alpha ' + String(data.alpha).replace('.', ',') + ', gamma ' + String(data.gamma).replace('.', ',') + ')' : '', kembali: '?halaman=hasilexponen' }) %>
+<% } else { %>
+<%- include('../partials/notif', { notif }) %>
+<section class="kotak">
+  <table class="hasil ringkasan" id="tabel">
+    <thead>
+      <tr>
+        <th scope="col">Kabupaten</th>
+        <th scope="col">Tahun ramalan</th>
+        <th scope="col" class="layar-lebar">Data dasar</th>
+        <th scope="col" class="angka layar-lebar">Alpha</th>
+        <th scope="col" class="angka layar-lebar">Gamma</th>
+        <th scope="col" class="angka">MAPE</th>
+        <th scope="col" class="angka layar-lebar">Januari</th>
+        <th scope="col" class="angka layar-lebar">Desember</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% all.forEach(function (d) { %>
+      <tr data-rincian="rincian-<%= d.id_exponensial %>">
+        <td><button type="button" class="buka" aria-expanded="false" title="Lihat rincian per bulan"><i class="fa fa-angle-right" aria-hidden="true"></i><%= d.kabupaten %></button></td>
+        <td><%= d.tahun %></td>
+        <td class="layar-lebar"><%= dasar(d) %></td>
+        <td class="angka layar-lebar"><%= String(d.alpha).replace('.', ',') %></td>
+        <td class="angka layar-lebar"><%= String(d.gamma).replace('.', ',') %></td>
+        <td class="angka" data-order="<%= d.mape %>"><%= numberFormat(d.mape, 2) %>%</td>
+        <td class="angka layar-lebar" data-order="<%= d.jan %>"><%= numberFormat(d.jan) %></td>
+        <td class="angka layar-lebar" data-order="<%= d.des %>"><%= numberFormat(d.des) %></td>
+        <td>
+          <%- include('../partials/menu-aksi', {
+            id: d.id_exponensial,
+            nama: d.kabupaten + ' ' + d.tahun,
+            aksi: [
+              { label: 'Grafik', href: '?halaman=grafikhasil&tahun=' + encodeURIComponent(d.tahunakhir) + '&kab=' + encodeURIComponent(d.kabupaten) },
+              { label: 'Hapus', href: '?halaman=hasilexponen&aksi=hapus&id=' + d.id_exponensial, merah: true },
+            ],
+          }) %>
+        </td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</section>
+<%# Isi rincian disimpan di luar tabel supaya tidak ikut terbaca oleh pencarian DataTables. %>
+<% all.forEach(function (d) { %>
+<template id="rincian-<%= d.id_exponensial %>">
+  <h3>Peramalan per bulan tahun <%= d.tahun %></h3>
+  <dl class="bulanan">
+    <% bulan.forEach(function (m) { %>
+    <div><dt><%= m[0] %></dt><dd><%= numberFormat(d[m[1]]) %></dd></div>
+    <% }); %>
+  </dl>
+  <dl class="ukuran">
+    <div class="layar-kecil"><dt>Data dasar</dt><dd><%= dasar(d) %></dd></div>
+    <div class="layar-kecil"><dt>Alpha</dt><dd><%= String(d.alpha).replace('.', ',') %></dd></div>
+    <div class="layar-kecil"><dt>Gamma</dt><dd><%= String(d.gamma).replace('.', ',') %></dd></div>
+    <div><dt>SSE</dt><dd><%= numberFormat(d.sse, 2) %></dd></div>
+    <div><dt>MSE</dt><dd><%= numberFormat(d.mse, 2) %></dd></div>
+  </dl>
+</template>
+<% }); %>
+<% } %>

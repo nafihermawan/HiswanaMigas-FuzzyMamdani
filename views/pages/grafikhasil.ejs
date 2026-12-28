@@ -1,0 +1,18 @@
+<header class="judul">
+  <div>
+    <h1>Grafik Perbandingan Data</h1>
+    <% if (mode === 'chart') { %><p><%= chart.judul %></p><% } %>
+  </div>
+  <div class="aksi"><a href="?halaman=hasilexponen" class="tombol">Lihat semua hasil</a></div>
+</header>
+<% if (mode === 'chart') { %>
+<section class="kotak isi">
+  <div class="legenda balok">
+    <span style="--c: var(--biru)"><%= chart.namaSeri[0] %></span>
+    <span style="--c: var(--ungu-terang)"><%= chart.namaSeri[1] %></span>
+  </div>
+  <div class="kanvas"><canvas id="grapChart" role="img" aria-label="Grafik batang permintaan dan peramalan per bulan"></canvas></div>
+</section>
+<% } else { %>
+<p class="notif gagal"><%= message %></p>
+<% } %>

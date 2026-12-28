@@ -1,0 +1,119 @@
+<%# Halaman Data Permintaan dan Data Persediaan. Butuh: halaman, judul, idField, ditambah data dari handler. %>
+<%
+const bulan = [
+  ['Januari', 'jan', 'input_jan'],
+  ['Februari', 'feb', 'input_feb'],
+  ['Maret', 'mar', 'input_mar'],
+  ['April', 'apr', 'input_apr'],
+  ['Mei', 'mei', 'input_mei'],
+  ['Juni', 'jun', 'input_jun'],
+  ['Juli', 'jul', 'input_jul'],
+  ['Agustus', 'agu', 'input_agu'],
+  ['September', 'sep', 'input_sep'],
+  ['Oktober', 'okt', 'input_okt'],
+  ['November', 'nov', 'input_nop'],
+  ['Desember', 'des', 'input_des'],
+];
+const url = '?halaman=' + halaman;
+const data = locals.row;
+// Input dan ubah dibuka sebagai modal di atas daftar, jadi kedua mode itu juga menampilkan daftar.
+const daftar = mode !== 'hapus';
+const isianUbah = (d) => ({
+  input_nama: d.nama_kab,
+  input_tahun: d.tahun,
+  ...Object.fromEntries(bulan.map((m) => [m[2], d[m[1]]])),
+});
+%>
+<header class="judul">
+  <h1><%= daftar ? judul : 'Hapus ' + judul %></h1>
+  <div class="aksi">
+    <% if (daftar) { %>
+    <a href="<%= url %>&aksi=tambah" class="tombol utama" data-buka-modal="modal-input">Input <%= judul %></a>
+    <% } else { %>
+    <a href="<%= url %>" class="tombol">Kembali ke tabel data</a>
+    <% } %>
+  </div>
+</header>
+
+<% if (mode === 'hapus') { %>
+<%- include('hapus', { notif, row: data, nama: data ? data.nama_kab + ' tahun ' + data.tahun : '', kembali: url }) %>
+<% } else { %>
+<%
+const namaKab = new Map(all.map((d) => [d.nama_kab.toLowerCase(), d.nama_kab]));
+kab.forEach((k) => { if (namaKab.has(k.kabupaten.toLowerCase())) namaKab.set(k.kabupaten.toLowerCase(), k.kabupaten); });
+const saringan = [
+  ['Kabupaten', 0, [...namaKab.values()].sort()],
+  ['Tahun', 1, [...new Set(all.map((d) => String(d.tahun)))].sort().reverse()],
+];
+%>
+<section class="kotak">
+  <div class="saring" id="saring" data-halaman="<%= halaman %>" hidden>
+    <% saringan.forEach(function (f) { const id = 'saring-' + f[1]; %>
+    <div class="pilih" data-kolom="<%= f[1] %>">
+      <span id="<%= id %>-label"><%= f[0] %></span>
+      <button type="button" popovertarget="<%= id %>" aria-labelledby="<%= id %>-label <%= id %>-nilai"><span class="pilih-nilai" id="<%= id %>-nilai">Semua</span><i class="fa fa-angle-down" aria-hidden="true"></i></button>
+      <div class="pilih-isi" id="<%= id %>" popover role="group" aria-labelledby="<%= id %>-label">
+        <% f[2].forEach(function (v) { %>
+        <label><input type="checkbox" value="<%= v %>"><%= v %></label>
+        <% }); %>
+      </div>
+    </div>
+    <% }); %>
+    <button type="button" class="tombol reset" hidden>Reset filter</button>
+  </div>
+  <table class="hasil lebar" id="tabel">
+    <thead>
+      <tr>
+        <th scope="col">Kabupaten</th>
+        <th scope="col">Tahun</th>
+        <% bulan.forEach(function (m) { %>
+        <th scope="col" class="angka"><%= m[0] %></th>
+        <% }); %>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% all.forEach(function (d) { %>
+      <tr>
+        <td><%= d.nama_kab %></td>
+        <td><%= d.tahun %></td>
+        <% bulan.forEach(function (m) { %>
+        <td class="angka" data-order="<%= d[m[1]] %>"><%= numberFormat(d[m[1]]) %></td>
+        <% }); %>
+        <td>
+          <%- include('menu-aksi', {
+            id: d[idField],
+            nama: d.nama_kab + ' ' + d.tahun,
+            aksi: [
+              { label: 'Ubah', href: url + '&aksi=ubah&id=' + d[idField], modal: 'modal-ubah', isi: isianUbah(d) },
+              { label: 'Hapus', href: url + '&aksi=hapus&id=' + d[idField], merah: true },
+            ],
+          }) %>
+        </td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</section>
+
+<%- include('modal-bulanan', {
+  id: 'modal-input',
+  judul: 'Input ' + judul,
+  url,
+  aksiForm: url + '&aksi=tambah',
+  buka: mode === 'tambah',
+  tombol: 'input_tambah',
+  notif,
+  isi: { bulan, kab, years, kabupaten: input.nama, tahunData: input.tahun, namaTahun: 'tahun', nilai: (m) => input[m[2]] },
+}) %>
+<%- include('modal-bulanan', {
+  id: 'modal-ubah',
+  judul: 'Ubah ' + judul,
+  url,
+  aksiForm: data ? url + '&aksi=ubah&id=' + data[idField] : url,
+  buka: mode === 'ubah',
+  tombol: 'input_ubah',
+  notif,
+  isi: { bulan, kab, years, kabupaten: data ? data.nama_kab : '', tahunData: data ? data.tahun : '', namaTahun: 'input_tahun', nilai: (m) => (data ? data[m[1]] : '') },
+}) %>
+<% } %>

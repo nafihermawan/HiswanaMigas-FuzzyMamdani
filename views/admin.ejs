@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="images/dua.png" type="image/png" />
+
+    <title>HISWANA MIGAS</title>
+
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/font-awesome.min.css" rel="stylesheet">
+    <link href="css/green.css" rel="stylesheet">
+    <link href="css/custom.min.css" rel="stylesheet">
+    <link href="css/app.css" rel="stylesheet">
+  </head>
+
+  <body class="nav-md">
+    <%
+      const menu = [
+        { href: '/', icon: 'home', label: 'Beranda', on: ['home'] },
+        { href: '?halaman=pasokan', icon: 'line-chart', label: 'Data Permintaan', on: ['pasokan'] },
+        { href: '?halaman=persediaan', icon: 'cubes', label: 'Data Persediaan', on: ['persediaan'] },
+        { href: '?halaman=hasilexponen', icon: 'table', label: 'Hasil Double Exponensial', on: ['hasilexponen', 'grafikhasil'] },
+        { href: '?halaman=perhitungan', icon: 'calculator', label: 'Perhitungan', on: ['perhitungan', 'exponen', 'fuzzy'] },
+      ];
+    %>
+    <aside class="app-side" id="app-side">
+      <a class="app-brand" href="/"><img src="images/dua.png" alt=""><span>HISWANA MIGAS</span></a>
+      <nav class="app-menu" id="sidebar-menu" aria-label="Menu utama">
+        <ul>
+          <% menu.forEach(function (m) { %>
+          <li><a href="<%= m.href %>" title="<%= m.label %>" <%- m.on.includes(page) ? 'aria-current="page"' : '' %>><i class="fa fa-<%= m.icon %>" aria-hidden="true"></i><span><%= m.label %></span></a></li>
+          <% }); %>
+          <li class="keluar"><a href="?halaman=logout" title="Keluar"><i class="fa fa-sign-out" aria-hidden="true"></i><span>Keluar</span></a></li>
+        </ul>
+      </nav>
+      <p class="app-org"><b>Himpunan Wiraswasta Nasional Minyak dan Gas</b>Jl. Parangtritis Km.3,5, Perwita Regency Blok B1 &amp; 2, Yogyakarta 55187</p>
+    </aside>
+    <div class="app-scrim" onclick="document.getElementById('menu_toggle').click()"></div>
+
+    <div class="app-main">
+      <div class="app-top">
+        <button type="button" id="menu_toggle" aria-label="Buka atau tutup menu" aria-controls="app-side"><i class="fa fa-bars" aria-hidden="true"></i></button>
+        <span><%= dateText %></span>
+      </div>
+      <main class="app-body">
+        <% if (flash) { %>
+        <p class="notif <%= flash.type === 'danger' ? 'gagal' : 'sukses' %>" role="status"><%= flash.message %></p>
+        <% } %>
+        <%- body %>
+      </main>
+    </div>
+
+    <script src="js/jquery-3.2.1.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script src="js/icheck.min.js"></script>
+    <script src="js/datatables.min.js"></script>
+    <script>
+      $(document).ready(function() {
+        var dataload = $("#tabel").DataTable({
+          paging: false,
+          autoWidth: false,
+          order: [],
+          columnDefs: [{ targets: -1, orderable: false }],
+          dom: '<"tabel-atas"f><"geser"t><"tabel-bawah"i>',
+          language: {
+            search: 'Cari',
+            info: '_TOTAL_ data',
+            infoEmpty: '0 data',
+            infoFiltered: 'dari _MAX_',
+            zeroRecords: 'Tidak ada data yang cocok',
+            emptyTable: 'Belum ada data',
+          },
+        });
+      });
+    </script>
+
+    <script src="js/custom.min.js"></script>
+    <script src="js/menu-aksi.js"></script>
+    <script src="js/modal.js"></script>
+    <% if (page === 'pasokan' || page === 'persediaan') { %>
+    <script src="js/saring.js"></script>
+    <% } %>
+    <% if (page === 'hasilexponen') { %>
+    <script src="js/hasil.js"></script>
+    <% } %>
+    <% if (page === 'home') { %>
+    <script src="js/beranda.js"></script>
+    <% } %>
+    <% if (page === 'grafikhasil' && chart) { %>
+    <script src="js/Chart.min.js"></script>
+    <script src="js/highcharts.js"></script>
+    <script src="js/exporting.js"></script>
+    <script>
+      $(document).ready(function() {
+        var grapCanvas = document.getElementById("grapChart").getContext("2d");
+        var grapChart = new Chart(grapCanvas, {
+          type: 'bar',
+          data: {
+            labels: <%- JSON.stringify(chart.labels) %>,
+            datasets: [{
+              label: <%- JSON.stringify(chart.namaSeri[0]).replace(/</g, "\\u003c") %>,
+              data: <%- JSON.stringify(chart.data[0]) %>,
+              backgroundColor: '#0095da',
+            }, {
+              label: <%- JSON.stringify(chart.namaSeri[1]).replace(/</g, "\\u003c") %>,
+              data: <%- JSON.stringify(chart.data[1]) %>,
+              backgroundColor: '#5b2bb0',
+            }]
+          },
+          options: {
+            maintainAspectRatio: false,
+            animation: { duration: 0 },
+            legend: { display: false },
+            tooltips: { mode: 'label', callbacks: { label: function (t, d) { return d.datasets[t.datasetIndex].label + ': ' + Number(t.yLabel).toLocaleString('id-ID'); } } },
+            scales: {
+              xAxes: [{ gridLines: { display: false }, ticks: { fontFamily: 'Poppins, Helvetica, Arial, sans-serif' } }],
+              yAxes: [{ gridLines: { color: '#e4e1ea' }, ticks: { fontFamily: 'Poppins, Helvetica, Arial, sans-serif', beginAtZero: true, callback: function (v) { return Number(v).toLocaleString('id-ID'); } } }],
+            },
+          }
+        });
+        // Gambar ulang setelah Poppins selesai dimuat, supaya label sumbu memakai font yang benar.
+        if (document.fonts) document.fonts.ready.then(function () { grapChart.update(); });
+      });
+    </script>
+    <% } %>
+  </body>
+</html>
