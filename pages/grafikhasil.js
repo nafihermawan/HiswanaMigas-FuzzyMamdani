@@ -9,9 +9,13 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', '
 
 module.exports = function grafikhasil(req, res, render) {
   const { tahun, kab } = req.query;
+  const kembali = (message) => {
+    req.session.flash = { type: 'danger', message };
+    return res.redirect('/?halaman=hasilexponen');
+  };
 
   if (tahun === undefined || kab === undefined) {
-    return render('grafikhasil', { aksi: '', mode: 'message', message: 'Masukan permintaan dan tahun salah' });
+    return kembali('Gagal membuka grafik: kabupaten dan tahun belum dipilih.');
   }
 
   const rowsPasokan = db.prepare('SELECT * FROM pasokan WHERE nama_kab = ? AND tahun = ?').all(String(kab), String(tahun));
@@ -33,7 +37,7 @@ module.exports = function grafikhasil(req, res, render) {
   }
 
   if (!rowsPasokan.length && !rowsHasil.length) {
-    return render('grafikhasil', { aksi: '', mode: 'message', message: 'Data tidak ditemukan' });
+    return kembali('Gagal membuka grafik: data tidak ditemukan.');
   }
 
   // Tahun hanya diambil dari baris database atau angka, karena ikut ditulis ke dalam script halaman.
